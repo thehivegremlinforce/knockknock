@@ -20,6 +20,7 @@ interface PendingKick {
 export default function ManualEntryPage() {
   const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'))
   const [time, setTime] = useState(format(new Date(), 'HH:mm'))
+  const [count, setCount] = useState('1')
   const [pendingKicks, setPendingKicks] = useState<PendingKick[]>([])
   const [submitting, setSubmitting] = useState(false)
   const { toast } = useToast()
@@ -36,11 +37,22 @@ export default function ManualEntryPage() {
       return
     }
 
+    // Validate count
+    const kickCount = parseInt(count)
+    if (isNaN(kickCount) || kickCount < 1 || kickCount > 50) {
+      toast({
+        title: 'Invalid count',
+        description: 'Please enter a number between 1 and 50',
+        variant: 'destructive',
+      })
+      return
+    }
+
     // Create timestamp
-    const timestamp = new Date(`${date}T${time}`)
+    const baseTimestamp = new Date(`${date}T${time}`)
 
     // Check if future
-    if (timestamp > new Date()) {
+    if (baseTimestamp > new Date()) {
       toast({
         title: 'Invalid date',
         description: 'Cannot add kicks in the future',
@@ -49,32 +61,40 @@ export default function ManualEntryPage() {
       return
     }
 
-    // Check for duplicates in pending list
-    const isDuplicate = pendingKicks.some(
-      kick => Math.abs(kick.timestamp.getTime() - timestamp.getTime()) < 60000 // Within 1 minute
-    )
+    // Create multiple kicks with slight time variations (1 second apart)
+    const newKicks: PendingKick[] = []
+    for (let i = 0; i < kickCount; i++) {
+      const timestamp = new Date(baseTimestamp.getTime() + (i * 1000)) // Add i seconds
+      
+      // Check for duplicates in pending list
+      const isDuplicate = pendingKicks.some(
+        kick => Math.abs(kick.timestamp.getTime() - timestamp.getTime()) < 1000 // Within 1 second
+      )
 
-    if (isDuplicate) {
+      if (!isDuplicate) {
+        newKicks.push({
+          id: crypto.randomUUID(),
+          date: format(timestamp, 'yyyy-MM-dd'),
+          time: format(timestamp, 'HH:mm:ss'),
+          timestamp,
+        })
+      }
+    }
+
+    if (newKicks.length === 0) {
       toast({
-        title: 'Duplicate kick',
-        description: 'A kick at this time is already in the list',
+        title: 'Duplicate kicks',
+        description: 'These kicks are already in the batch',
         variant: 'destructive',
       })
       return
     }
 
-    const newKick: PendingKick = {
-      id: crypto.randomUUID(),
-      date,
-      time,
-      timestamp,
-    }
-
-    setPendingKicks(prev => [...prev, newKick].sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime()))
+    setPendingKicks(prev => [...prev, ...newKicks].sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime()))
 
     toast({
       title: 'Added to batch',
-      description: `${pendingKicks.length + 1} kicks ready to submit`,
+      description: `${newKicks.length} kick${newKicks.length > 1 ? 's' : ''} added. Total: ${pendingKicks.length + newKicks.length}`,
     })
   }
 
@@ -141,6 +161,7 @@ export default function ManualEntryPage() {
         setPendingKicks([])
         setDate(format(new Date(), 'yyyy-MM-dd'))
         setTime(format(new Date(), 'HH:mm'))
+        setCount('1')
       }
     } catch (error) {
       console.error('Submit error:', error)
@@ -195,13 +216,29 @@ export default function ManualEntryPage() {
             </div>
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="count">Number of Kicks</Label>
+            <Input
+              id="count"
+              type="number"
+              min="1"
+              max="50"
+              value={count}
+              onChange={(e) => setCount(e.target.value)}
+              placeholder="Enter number of kicks"
+            />
+            <p className="text-xs text-muted-foreground">
+              Enter how many kicks you felt at this time (1-50)
+            </p>
+          </div>
+
           <Button
             onClick={addToBatch}
             className="w-full"
             variant="outline"
           >
             <Plus className="w-4 h-4 mr-2" />
-            Add to Batch
+            Add {count && parseInt(count) > 1 ? `${count} Kicks` : 'to Batch'}
           </Button>
         </CardContent>
       </Card>
