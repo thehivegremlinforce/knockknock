@@ -17,6 +17,16 @@ import {
 } from '@/lib/pregnancy'
 import { Loader2, Sparkles } from 'lucide-react'
 
+type DailyTypical = {
+  pregnancyWeek: number
+  pregnancyLabel: string
+  headline: string
+  bullets: string[]
+  sentence: string
+  cached: boolean
+  generated_at: string
+}
+
 export default function AIPage() {
   const supabase = createClient()
   const { toast } = useToast()
@@ -28,6 +38,8 @@ export default function AIPage() {
 
   const [generating, setGenerating] = useState(false)
   const [insights, setInsights] = useState<AIInsights | null>(null)
+  const [dailyTypical, setDailyTypical] = useState<DailyTypical | null>(null)
+  const [loadingTypical, setLoadingTypical] = useState(false)
 
   const pregnancyWeek = useMemo(() => {
     if (!dueDate) return null
@@ -75,6 +87,29 @@ export default function AIPage() {
     loadProfile()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    async function loadTypical() {
+      if (!dueDateSaved) return
+      setLoadingTypical(true)
+      try {
+        const res = await fetch('/api/ai/typical-now')
+        const body = await res.json().catch(() => null)
+        if (res.ok) {
+          setDailyTypical(body as DailyTypical)
+        } else {
+          // fall back silently to static copy
+          console.warn('typical-now failed:', body?.error)
+        }
+      } catch (e) {
+        // ignore
+      } finally {
+        setLoadingTypical(false)
+      }
+    }
+
+    loadTypical()
+  }, [dueDateSaved])
 
   async function saveDueDate() {
     if (!dueDate) {
@@ -209,12 +244,25 @@ export default function AIPage() {
             </div>
 
             <div className="space-y-2 text-sm">
+              {loadingTypical && (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  Refreshing today’s context…
+                </div>
+              )}
+
               <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-                {typicalNow.bullets.map((b, idx) => (
+                {(dailyTypical?.bullets?.length ? dailyTypical.bullets : typicalNow.bullets).map((b, idx) => (
                   <li key={idx}>{b}</li>
                 ))}
               </ul>
-              <p className="text-foreground">{typicalNow.sentence}</p>
+              <p className="text-foreground">{dailyTypical?.sentence ?? typicalNow.sentence}</p>
+
+              {dailyTypical?.generated_at && (
+                <div className="text-xs text-muted-foreground">
+                  Updated {new Date(dailyTypical.generated_at).toLocaleDateString()}
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

@@ -94,6 +94,14 @@ If you want the “This week in movement” summary to be cached (cheaper + cons
 - Table: `public.ai_weekly_summaries` (created by `db/schema.sql`)
 - RLS policies (created by `db/rls.sql`)
 
+### Daily “What’s typical right now” cache (optional but recommended)
+
+To refresh the “What’s typical right now” section daily (with gentle personalization), the app can cache a small daily record:
+- Table: `public.ai_daily_typical` (created by `db/schema.sql`)
+- RLS policies (created by `db/rls.sql`)
+
+If the table isn’t present, the app still shows the static week-based copy and will skip caching.
+
 ### Common gotchas
 
 - If “nothing saves” and Supabase shows **0 tables**, the schema wasn’t run.

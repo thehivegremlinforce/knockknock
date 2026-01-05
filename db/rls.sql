@@ -5,6 +5,7 @@
 alter table profiles enable row level security;
 alter table kicks enable row level security;
 alter table ai_weekly_summaries enable row level security;
+alter table ai_daily_typical enable row level security;
 
 -- Profiles policies
 -- Users can only view and update their own profile
@@ -60,6 +61,31 @@ do $$
 begin
   create policy "Users can update own weekly AI summaries"
     on ai_weekly_summaries for update
+    using (auth.uid() = user_id);
+exception when duplicate_object then null;
+end $$;
+
+-- AI daily typical policies
+do $$
+begin
+  create policy "Users can view own daily AI typical"
+    on ai_daily_typical for select
+    using (auth.uid() = user_id);
+exception when duplicate_object then null;
+end $$;
+
+do $$
+begin
+  create policy "Users can insert own daily AI typical"
+    on ai_daily_typical for insert
+    with check (auth.uid() = user_id);
+exception when duplicate_object then null;
+end $$;
+
+do $$
+begin
+  create policy "Users can update own daily AI typical"
+    on ai_daily_typical for update
     using (auth.uid() = user_id);
 exception when duplicate_object then null;
 end $$;
