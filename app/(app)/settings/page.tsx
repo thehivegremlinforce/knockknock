@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useToast } from '@/components/ui/use-toast'
 import { useTheme } from 'next-themes'
@@ -14,6 +16,8 @@ import { format } from '@/lib/date'
 export default function SettingsPage() {
   const [email, setEmail] = useState<string>('')
   const [loading, setLoading] = useState(false)
+  const [dueDate, setDueDate] = useState<string>('')
+  const [savingDueDate, setSavingDueDate] = useState(false)
   const router = useRouter()
   const { toast } = useToast()
   const { theme, setTheme } = useTheme()
@@ -24,11 +28,65 @@ export default function SettingsPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (user) {
         setEmail(user.email || '')
+
+        const { data: profile, error } = await supabase
+          .from('profiles')
+          .select('due_date')
+          .eq('id', user.id)
+          .maybeSingle()
+
+        if (!error && profile?.due_date) {
+          setDueDate(profile.due_date)
+        }
       }
     }
     loadUser()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  async function handleSaveDueDate() {
+    setSavingDueDate(true)
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+      if (!user.email) {
+        toast({
+          title: 'Could not save',
+          description: 'Missing email on your account. Please sign out and sign in again.',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      const { error } = await supabase
+        .from('profiles')
+        .upsert(
+          {
+            id: user.id,
+            email: user.email,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            due_date: dueDate || null,
+          },
+          { onConflict: 'id' }
+        )
+
+      if (error) {
+        toast({
+          title: 'Could not save',
+          description: error.message,
+          variant: 'destructive',
+        })
+        return
+      }
+
+      toast({
+        title: 'Saved',
+        description: 'Due date updated.',
+      })
+    } finally {
+      setSavingDueDate(false)
+    }
+  }
 
   async function handleLogout() {
     setLoading(true)
@@ -159,6 +217,27 @@ export default function SettingsPage() {
           <div>
             <div className="text-sm font-medium text-muted-foreground">Email</div>
             <div className="text-lg mt-1">{email}</div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="dueDate">Due date</Label>
+            <Input
+              id="dueDate"
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Used to calculate pregnancy week for the AI insights tab.
+            </p>
+            <Button
+              onClick={handleSaveDueDate}
+              variant="outline"
+              disabled={savingDueDate}
+              className="w-full"
+            >
+              {savingDueDate ? 'Saving…' : 'Save due date'}
+            </Button>
           </div>
 
           <Button

@@ -17,6 +17,7 @@ export default function AIPage() {
   const { toast } = useToast()
 
   const [dueDate, setDueDate] = useState<string>('')
+  const [dueDateSaved, setDueDateSaved] = useState(false)
   const [loadingProfile, setLoadingProfile] = useState(true)
   const [savingDueDate, setSavingDueDate] = useState(false)
 
@@ -45,7 +46,12 @@ export default function AIPage() {
           return
         }
 
-        if (data?.due_date) setDueDate(data.due_date)
+        if (data?.due_date) {
+          setDueDate(data.due_date)
+          setDueDateSaved(true)
+        } else {
+          setDueDateSaved(false)
+        }
       } finally {
         setLoadingProfile(false)
       }
@@ -104,6 +110,7 @@ export default function AIPage() {
         title: 'Saved',
         description: 'Due date updated.',
       })
+      setDueDateSaved(true)
     } finally {
       setSavingDueDate(false)
     }
@@ -138,6 +145,7 @@ export default function AIPage() {
       }
 
       setInsights(body as AIInsights)
+      setDueDateSaved(true)
     } catch (e) {
       toast({
         title: 'AI generation failed',
@@ -157,7 +165,7 @@ export default function AIPage() {
           AI Insights
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Personalized insights from your kick history (not medical advice).
+          Personalized insights from your kick history (not medical advice) ✨
         </p>
       </div>
 
@@ -176,15 +184,32 @@ export default function AIPage() {
             </div>
           ) : (
             <>
-              <div className="space-y-2">
-                <Label htmlFor="dueDate">Due date</Label>
-                <Input
-                  id="dueDate"
-                  type="date"
-                  value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
-                />
-              </div>
+              {dueDateSaved ? (
+                <div className="space-y-1">
+                  <div className="text-sm font-medium">
+                    {dueDate
+                      ? new Date(dueDate).toLocaleDateString(undefined, {
+                          year: 'numeric',
+                          month: 'short',
+                          day: 'numeric',
+                        })
+                      : '—'}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Due date is saved. Edit it anytime in Settings.
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <Label htmlFor="dueDate">Due date</Label>
+                  <Input
+                    id="dueDate"
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                  />
+                </div>
+              )}
 
               {pregnancyWeek !== null && (
                 <div className="text-sm text-muted-foreground">
@@ -193,20 +218,20 @@ export default function AIPage() {
               )}
 
               <div className="flex gap-2">
-                <Button onClick={saveDueDate} variant="outline" disabled={savingDueDate}>
-                  {savingDueDate ? 'Saving…' : 'Save due date'}
-                </Button>
+                {!dueDateSaved && (
+                  <Button onClick={saveDueDate} variant="outline" disabled={savingDueDate}>
+                    {savingDueDate ? 'Saving…' : 'Save due date'}
+                  </Button>
+                )}
                 <Button onClick={generateInsights} disabled={generating || !dueDate}>
                   {generating ? 'Generating…' : 'Generate insights'}
                 </Button>
               </div>
 
               <div className="text-xs text-muted-foreground">
-                You can also update this in{' '}
                 <Link className="underline" href="/settings">
-                  Settings
+                  Edit due date in Settings
                 </Link>
-                .
               </div>
             </>
           )}
@@ -217,7 +242,7 @@ export default function AIPage() {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Summary</CardTitle>
+              <CardTitle>✨ Summary</CardTitle>
               <CardDescription>
                 Generated {new Date(insights.generated_at).toLocaleString()}
               </CardDescription>
@@ -229,7 +254,7 @@ export default function AIPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Kick analysis</CardTitle>
+              <CardTitle>👶 Kick analysis</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <p>{insights.kickAnalysis}</p>
@@ -238,7 +263,7 @@ export default function AIPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Next activity prediction</CardTitle>
+              <CardTitle>🔮 Next activity prediction</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <p>{insights.activityPrediction}</p>
@@ -247,7 +272,7 @@ export default function AIPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Key stats</CardTitle>
+              <CardTitle>📊 Key stats</CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-2 gap-3 text-sm">
               <div>
@@ -280,7 +305,7 @@ export default function AIPage() {
           {insights.recommendations?.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle>Recommendations</CardTitle>
+                <CardTitle>✅ Recommendations</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
                 <ul className="list-disc pl-5 space-y-1">
@@ -295,7 +320,7 @@ export default function AIPage() {
           {insights.cautions?.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle>Cautions</CardTitle>
+                <CardTitle>⚠️ Cautions</CardTitle>
                 <CardDescription>
                   If you’re concerned, consider contacting your healthcare provider.
                 </CardDescription>
