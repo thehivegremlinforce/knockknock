@@ -326,7 +326,7 @@ export default function HomePage() {
 
       {/* Huge kick button */}
       <div className="py-8 flex flex-col items-center gap-6">
-        <KickButton onKick={handleKick} disabled={syncing} />
+        <KickButton onKick={handleKick} disabled={syncing} count={todayCount} />
 
         {/* Activity state toggle */}
         <Card className="w-full">

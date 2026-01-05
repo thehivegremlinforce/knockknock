@@ -7,9 +7,10 @@ import { cn } from '@/lib/utils'
 interface KickButtonProps {
   onKick: () => void
   disabled?: boolean
+  count?: number
 }
 
-export function KickButton({ onKick, disabled = false }: KickButtonProps) {
+export function KickButton({ onKick, disabled = false, count }: KickButtonProps) {
   const [isAnimating, setIsAnimating] = useState(false)
   const [showPlusOne, setShowPlusOne] = useState(false)
 
@@ -53,6 +54,12 @@ export function KickButton({ onKick, disabled = false }: KickButtonProps) {
           <div className="text-6xl">👶</div>
           <div className="text-2xl tracking-wide">TAP</div>
         </div>
+
+        {typeof count === 'number' && (
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 text-primary-foreground/95 text-sm font-semibold tabular-nums">
+            {count} {count === 1 ? 'kick' : 'kicks'}
+          </div>
+        )}
 
         {/* Ripple effect on click */}
         {isAnimating && (
