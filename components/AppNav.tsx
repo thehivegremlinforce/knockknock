@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Plus, BarChart3, Calendar, Settings, Sparkles } from 'lucide-react'
+import { Home, Plus, BarChart3, Calendar, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const navigation = [
@@ -11,7 +11,6 @@ const navigation = [
   { name: 'AI', href: '/ai', icon: Sparkles },
   { name: 'History', href: '/history', icon: BarChart3 },
   { name: 'Calendar', href: '/calendar', icon: Calendar },
-  { name: 'Settings', href: '/settings', icon: Settings },
 ]
 
 export function AppNav() {
@@ -34,9 +33,9 @@ export function AppNav() {
                 isAI
                   ? cn(
                       isActive
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-primary/10 text-primary hover:bg-primary/15',
-                      'ring-1 ring-primary/30'
+                        ? 'bg-yellow-400 text-black'
+                        : 'bg-yellow-400/15 text-yellow-400 hover:bg-yellow-400/20',
+                      'ring-1 ring-yellow-400/30'
                     )
                   : isActive
                     ? 'text-primary bg-primary/10'
