@@ -152,18 +152,14 @@ let queueInstance: OfflineQueue | null = null
 export function getOfflineQueue(): OfflineQueue {
   if (typeof window === 'undefined') {
     // Return a dummy queue for server-side rendering
-    return {
-      queue: [],
-      syncing: false,
-      loadQueue: () => {},
-      saveQueue: () => {},
-      setupOnlineListener: () => {},
+    const dummyQueue = {
       addKick: () => {},
       syncQueue: async () => ({ success: true, syncedCount: 0, failedCount: 0 }),
       getPendingCount: () => 0,
       isSyncing: () => false,
       clearQueue: () => {},
-    } as OfflineQueue
+    }
+    return dummyQueue as unknown as OfflineQueue
   }
 
   if (!queueInstance) {
