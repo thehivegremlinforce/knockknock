@@ -57,7 +57,7 @@ export function KickButton({ onKick, disabled = false, count }: KickButtonProps)
 
         {typeof count === 'number' && (
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 text-primary-foreground/95 text-sm font-semibold tabular-nums">
-            {count} {count === 1 ? 'kick' : 'kicks'}
+            {count} 🦶
           </div>
         )}
 

@@ -92,10 +92,10 @@ export function PredictionCard({ prediction }: PredictionCardProps) {
           </div>
         </div>
 
-        {/* Peak hours (single line) */}
+        {/* Most active times (single line) */}
         {topPeakHours.length > 0 && (
           <div className="text-xs text-muted-foreground">
-            Peak hours:{' '}
+            Most active times:{' '}
             <span className="text-foreground font-medium">
               {topPeakHours
                 .slice(0, 3)
