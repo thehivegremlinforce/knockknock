@@ -62,7 +62,17 @@ export default function HomePage() {
   async function handleKick() {
     try {
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
+      if (!user) {
+        console.error('No user found when trying to record kick')
+        toast({
+          title: 'Not authenticated',
+          description: 'Please sign in to record kicks',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      console.log('Recording kick for user:', user.id)
 
       const kickId = crypto.randomUUID()
       const occurredAt = new Date().toISOString()
@@ -76,6 +86,7 @@ export default function HomePage() {
       }
 
       // Add to offline queue
+      console.log('Adding kick to offline queue:', kickId)
       offlineQueue.addKick({
         id: kickId,
         user_id: user.id,
@@ -94,17 +105,27 @@ export default function HomePage() {
 
       // Sync queue
       if (navigator.onLine) {
+        console.log('Online - syncing queue...')
         setSyncing(true)
         const result = await offlineQueue.syncQueue()
         setSyncing(false)
+
+        console.log('Sync result:', result)
 
         if (result.success) {
           toast({
             title: 'Kick recorded!',
             description: `Today's total: ${todayCount + 1}`,
           })
+        } else {
+          toast({
+            title: 'Sync failed',
+            description: `Failed to sync ${result.failedCount} kick(s). Will retry later.`,
+            variant: 'destructive',
+          })
         }
       } else {
+        console.log('Offline - will sync later')
         toast({
           title: 'Kick saved offline',
           description: 'Will sync when connection is restored',

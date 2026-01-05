@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Generate Knock Knock Icons</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; }
+    canvas { border: 1px solid #ccc; margin: 10px 0; }
+    button { background: #3b82f6; color: white; border: none; padding: 10px 20px; cursor: pointer; border-radius: 5px; margin: 5px; }
+    button:hover { background: #2563eb; }
+  </style>
+</head>
+<body>
+  <h1>Generate Knock Knock Icons</h1>
+  <p>Click the buttons below to download the icon files.</p>
+  
+  <canvas id="canvas192" width="192" height="192"></canvas>
+  <br>
+  <button onclick="downloadIcon(192)">Download 192x192 Icon</button>
+  
+  <canvas id="canvas512" width="512" height="512"></canvas>
+  <br>
+  <button onclick="downloadIcon(512)">Download 512x512 Icon</button>
+
+  <script>
+    function drawIcon(canvas, size) {
+      const ctx = canvas.getContext('2d');
+      
+      // Background
+      ctx.fillStyle = '#3b82f6';
+      ctx.fillRect(0, 0, size, size);
+      
+      // Draw rounded corners
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.beginPath();
+      const radius = size * 0.22; // 22% radius for rounded corners
+      ctx.moveTo(radius, 0);
+      ctx.lineTo(size - radius, 0);
+      ctx.quadraticCurveTo(size, 0, size, radius);
+      ctx.lineTo(size, size - radius);
+      ctx.quadraticCurveTo(size, size, size - radius, size);
+      ctx.lineTo(radius, size);
+      ctx.quadraticCurveTo(0, size, 0, size - radius);
+      ctx.lineTo(0, radius);
+      ctx.quadraticCurveTo(0, 0, radius, 0);
+      ctx.closePath();
+      ctx.fill();
+      
+      ctx.globalCompositeOperation = 'source-over';
+      
+      // Draw heart
+      ctx.fillStyle = 'white';
+      const scale = size / 24;
+      const offsetX = size * 0.1;
+      const offsetY = size * 0.15;
+      
+      ctx.beginPath();
+      ctx.moveTo(12 * scale + offsetX, 21.23 * scale + offsetY);
+      ctx.lineTo(4.22 * scale + offsetX, 13.45 * scale + offsetY);
+      ctx.lineTo(3.16 * scale + offsetX, 12.39 * scale + offsetY);
+      ctx.bezierCurveTo(
+        0.16 * scale + offsetX, 9.39 * scale + offsetY,
+        0.16 * scale + offsetX, 4.61 * scale + offsetY,
+        3.16 * scale + offsetX, 1.61 * scale + offsetY
+      );
+      ctx.bezierCurveTo(
+        6.16 * scale + offsetX, -1.39 * scale + offsetY,
+        10.94 * scale + offsetX, -1.39 * scale + offsetY,
+        13.94 * scale + offsetX, 1.61 * scale + offsetY
+      );
+      ctx.lineTo(12 * scale + offsetX, 5.67 * scale + offsetY);
+      ctx.lineTo(10.94 * scale + offsetX, 4.61 * scale + offsetY);
+      ctx.bezierCurveTo(
+        13.94 * scale + offsetX, 1.61 * scale + offsetY,
+        18.72 * scale + offsetX, 1.61 * scale + offsetY,
+        21.72 * scale + offsetX, 4.61 * scale + offsetY
+      );
+      ctx.bezierCurveTo(
+        24.72 * scale + offsetX, 7.61 * scale + offsetY,
+        24.72 * scale + offsetX, 12.39 * scale + offsetY,
+        21.72 * scale + offsetX, 15.39 * scale + offsetY
+      );
+      ctx.lineTo(20.66 * scale + offsetX, 16.45 * scale + offsetY);
+      ctx.lineTo(12 * scale + offsetX, 21.23 * scale + offsetY);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Draw icons on page load
+    drawIcon(document.getElementById('canvas192'), 192);
+    drawIcon(document.getElementById('canvas512'), 512);
+
+    function downloadIcon(size) {
+      const canvas = document.getElementById('canvas' + size);
+      const link = document.createElement('a');
+      link.download = `icon-${size}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+  </script>
+</body>
+</html>
+

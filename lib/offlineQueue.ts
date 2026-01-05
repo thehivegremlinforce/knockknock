@@ -92,6 +92,13 @@ export class OfflineQueue {
         is_manual: item.is_manual,
       }))
 
+      // Check if user is authenticated
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        console.error('User not authenticated - cannot sync kicks')
+        return { success: false, syncedCount: 0, failedCount: unsyncedItems.length }
+      }
+
       // Batch insert
       const { data, error } = await supabase
         .from('kicks')
@@ -99,6 +106,8 @@ export class OfflineQueue {
 
       if (error) {
         console.error('Sync error:', error)
+        console.error('Error details:', JSON.stringify(error, null, 2))
+        console.error('Attempted to sync kicks:', kicksToInsert)
         // Increment retry count
         unsyncedItems.forEach(item => {
           const queueItem = this.queue.find(q => q.id === item.id)
