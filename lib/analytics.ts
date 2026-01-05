@@ -6,7 +6,10 @@ import {
   differenceInMinutes,
   startOfDay,
   format,
+  subDays,
+  isAfter,
 } from '@/lib/date'
+import { mean, standardDeviation } from 'simple-statistics'
 
 /**
  * Calculate today's kick count
@@ -235,5 +238,332 @@ export function getLongestKickFreePeriod(kicks: Kick[]): number {
   }
 
   return Math.round(maxGap / 60 * 10) / 10 // Convert to hours with 1 decimal
+}
+
+export type RhythmBins = {
+  binMinutes: 30 | 60
+  bins: number[]
+  max: number
+  daysWindow: number
+  kicksUsed: number
+  daysWithData: number
+}
+
+export type ActivityWindow = {
+  startMinute: number
+  endMinute: number
+  label: string
+}
+
+export type StabilityResult = {
+  label: 'stable' | 'slightly-variable' | 'highly-variable'
+  summary: string
+  dailyStdDev: number | null
+  peakShiftMinutes: number | null
+}
+
+export type BaselineResult = {
+  label: 'within-normal' | 'slightly-quieter' | 'much-quieter' | 'slightly-higher' | 'much-higher' | 'insufficient-data'
+  summary: string
+  zScore: number | null
+  todayCount: number
+  baselineMean: number | null
+  baselineStdDev: number | null
+}
+
+/**
+ * Build a 24h rhythm “fingerprint” as bins (30m or 60m).
+ * Uses kicks in the last `daysWindow` days.
+ */
+export function buildRhythmBins(
+  kicks: Kick[],
+  daysWindow: number = 14,
+  binMinutes: 30 | 60 = 60,
+  now: Date = new Date()
+): RhythmBins {
+  const start = subDays(now, daysWindow)
+  const binsCount = Math.floor((24 * 60) / binMinutes)
+  const bins = new Array(binsCount).fill(0)
+
+  const daySet = new Set<string>()
+  let used = 0
+
+  for (const k of kicks) {
+    const d = parseISO(k.occurred_at)
+    if (!isAfter(d, start) && d.getTime() !== start.getTime()) continue
+
+    const minutes = d.getHours() * 60 + d.getMinutes()
+    const idx = Math.max(0, Math.min(binsCount - 1, Math.floor(minutes / binMinutes)))
+    bins[idx]++
+    used++
+    daySet.add(format(startOfDay(d), 'yyyy-MM-dd'))
+  }
+
+  const max = bins.reduce((m, v) => (v > m ? v : m), 0)
+  return {
+    binMinutes,
+    bins,
+    max,
+    daysWindow,
+    kicksUsed: used,
+    daysWithData: daySet.size,
+  }
+}
+
+export function formatWindowLabel(startMinute: number, endMinute: number): string {
+  const fmt = (m: number) => {
+    const h = Math.floor(m / 60) % 24
+    const min = m % 60
+    const period = h >= 12 ? 'PM' : 'AM'
+    const displayH = h === 0 ? 12 : h > 12 ? h - 12 : h
+    const mm = min.toString().padStart(2, '0')
+    return `${displayH}:${mm} ${period}`
+  }
+  return `${fmt(startMinute)} – ${fmt(endMinute)}`
+}
+
+/**
+ * Best 2-hour window computed from rhythm bins.
+ */
+export function getSuggestedCheckinWindow(rhythm: RhythmBins): ActivityWindow | null {
+  if (rhythm.kicksUsed < 10) return null
+
+  const binsPerHour = 60 / rhythm.binMinutes
+  const windowBins = Math.round(2 * binsPerHour) // 2 hours
+
+  let bestStart = 0
+  let bestScore = -1
+
+  for (let startIdx = 0; startIdx < rhythm.bins.length; startIdx++) {
+    let score = 0
+    for (let i = 0; i < windowBins; i++) {
+      score += rhythm.bins[(startIdx + i) % rhythm.bins.length]
+    }
+    if (score > bestScore) {
+      bestScore = score
+      bestStart = startIdx
+    }
+  }
+
+  const startMinute = bestStart * rhythm.binMinutes
+  const endMinute = (startMinute + 120) % (24 * 60)
+  // handle wrap in label by normalizing end
+  const label = endMinute > startMinute
+    ? formatWindowLabel(startMinute, endMinute)
+    : `${formatWindowLabel(startMinute, 24 * 60)} / ${formatWindowLabel(0, endMinute)}`
+
+  return { startMinute, endMinute, label }
+}
+
+/**
+ * How many of the last N days had activity inside the given window?
+ */
+export function countDaysWithActivityInWindow(
+  kicks: Kick[],
+  window: ActivityWindow,
+  daysWindow: number = 7,
+  now: Date = new Date()
+): { daysWithActivity: number; daysTotal: number } {
+  const start = subDays(now, daysWindow)
+  const dayToHas = new Map<string, boolean>()
+
+  for (const k of kicks) {
+    const d = parseISO(k.occurred_at)
+    if (!isAfter(d, start) && d.getTime() !== start.getTime()) continue
+
+    const dayKey = format(startOfDay(d), 'yyyy-MM-dd')
+    if (dayToHas.get(dayKey)) continue
+
+    const mins = d.getHours() * 60 + d.getMinutes()
+    const inWindow = window.endMinute > window.startMinute
+      ? mins >= window.startMinute && mins < window.endMinute
+      : mins >= window.startMinute || mins < window.endMinute
+
+    if (inWindow) dayToHas.set(dayKey, true)
+    else if (!dayToHas.has(dayKey)) dayToHas.set(dayKey, false)
+  }
+
+  // Count only days in the window that have at least one kick recorded that day.
+  const keys = Array.from(dayToHas.keys())
+  const daysTotal = keys.length
+  const daysWithActivity = keys.filter(k => dayToHas.get(k)).length
+  return { daysWithActivity, daysTotal }
+}
+
+/**
+ * Simple stability classification based on daily totals variability and peak-time drift.
+ */
+export function computeStability(
+  kicks: Kick[],
+  daysWindow: number = 14,
+  now: Date = new Date()
+): StabilityResult {
+  const start = subDays(now, daysWindow)
+
+  const dailyCounts = new Map<string, number>()
+  const dailyPeakMinute = new Map<string, number>()
+
+  for (const k of kicks) {
+    const d = parseISO(k.occurred_at)
+    if (!isAfter(d, start) && d.getTime() !== start.getTime()) continue
+
+    const dayKey = format(startOfDay(d), 'yyyy-MM-dd')
+    dailyCounts.set(dayKey, (dailyCounts.get(dayKey) || 0) + 1)
+  }
+
+  // Peak minute per day via hour histogram (good enough for drift).
+  for (const dayKey of Array.from(dailyCounts.keys())) {
+    const dayKicks = kicks.filter(k => format(startOfDay(parseISO(k.occurred_at)), 'yyyy-MM-dd') === dayKey)
+    const hourCounts = new Array(24).fill(0)
+    for (const k of dayKicks) {
+      hourCounts[parseISO(k.occurred_at).getHours()]++
+    }
+    let bestHour = 0
+    let best = -1
+    for (let h = 0; h < 24; h++) {
+      if (hourCounts[h] > best) {
+        best = hourCounts[h]
+        bestHour = h
+      }
+    }
+    dailyPeakMinute.set(dayKey, bestHour * 60 + 30) // middle of the hour
+  }
+
+  const counts = Array.from(dailyCounts.values())
+  const dailyStdDev = counts.length >= 3 ? round1(standardDeviation(counts)) : null
+
+  const peaks = Array.from(dailyPeakMinute.values())
+  const peakShiftMinutes =
+    peaks.length >= 3 ? round1(standardDeviation(peaks)) : null
+
+  // Heuristic thresholds tuned for “soft” labels.
+  const std = dailyStdDev ?? 0
+  const drift = peakShiftMinutes ?? 0
+
+  let label: StabilityResult['label'] = 'stable'
+  if (std > 8 || drift > 75) label = 'highly-variable'
+  else if (std > 4 || drift > 40) label = 'slightly-variable'
+
+  const summary =
+    label === 'stable'
+      ? 'Activity timing has been fairly consistent recently.'
+      : label === 'slightly-variable'
+        ? 'Activity patterns show some normal day-to-day variation.'
+        : 'Activity timing has varied more across days recently.'
+
+  return { label, summary, dailyStdDev, peakShiftMinutes }
+}
+
+/**
+ * Baseline delta: compares today to recent days (personal norm), not population.
+ */
+export function computeBaseline(
+  kicks: Kick[],
+  baselineDays: number = 14,
+  now: Date = new Date()
+): BaselineResult {
+  const todayKey = format(startOfDay(now), 'yyyy-MM-dd')
+  const start = subDays(now, baselineDays)
+
+  const dailyCounts = new Map<string, number>()
+  for (const k of kicks) {
+    const d = parseISO(k.occurred_at)
+    if (!isAfter(d, start) && d.getTime() !== start.getTime()) continue
+    const key = format(startOfDay(d), 'yyyy-MM-dd')
+    dailyCounts.set(key, (dailyCounts.get(key) || 0) + 1)
+  }
+
+  const todayCount = dailyCounts.get(todayKey) || 0
+  const baseline = Array.from(dailyCounts.entries())
+    .filter(([k]) => k !== todayKey)
+    .map(([, v]) => v)
+
+  if (baseline.length < 5) {
+    return {
+      label: 'insufficient-data',
+      summary: 'Building a personal baseline—check back after a few more days of tracking.',
+      zScore: null,
+      todayCount,
+      baselineMean: null,
+      baselineStdDev: null,
+    }
+  }
+
+  const m = mean(baseline)
+  const sd = standardDeviation(baseline)
+  const z = sd > 0 ? (todayCount - m) / sd : 0
+
+  let label: BaselineResult['label'] = 'within-normal'
+  if (z <= -1.5) label = 'much-quieter'
+  else if (z <= -0.75) label = 'slightly-quieter'
+  else if (z >= 1.5) label = 'much-higher'
+  else if (z >= 0.75) label = 'slightly-higher'
+
+  const summary =
+    label === 'within-normal'
+      ? 'Today is within your normal range.'
+      : label === 'slightly-quieter'
+        ? 'Today looks a bit quieter than your recent average.'
+        : label === 'much-quieter'
+          ? 'Today is noticeably quieter than your recent average.'
+          : label === 'slightly-higher'
+            ? 'Today is a bit more active than your recent average.'
+            : 'Today is noticeably more active than your recent average.'
+
+  return {
+    label,
+    summary,
+    zScore: round1(z),
+    todayCount,
+    baselineMean: round1(m),
+    baselineStdDev: round1(sd),
+  }
+}
+
+/**
+ * Gentle trend: compares last N days vs the prior N days.
+ */
+export function computeTrend(
+  kicks: Kick[],
+  daysBlock: number = 5,
+  now: Date = new Date()
+): { deltaPct: number | null; summary: string } {
+  const start = subDays(now, daysBlock * 2)
+  const dailyCounts = new Map<string, number>()
+
+  for (const k of kicks) {
+    const d = parseISO(k.occurred_at)
+    if (!isAfter(d, start) && d.getTime() !== start.getTime()) continue
+    const key = format(startOfDay(d), 'yyyy-MM-dd')
+    dailyCounts.set(key, (dailyCounts.get(key) || 0) + 1)
+  }
+
+  const keys = Array.from(dailyCounts.keys()).sort()
+  if (keys.length < daysBlock * 2) {
+    return { deltaPct: null, summary: 'Not enough history yet to describe a short-term trend.' }
+  }
+
+  const lastKeys = keys.slice(-daysBlock)
+  const prevKeys = keys.slice(-daysBlock * 2, -daysBlock)
+  const lastAvg = mean(lastKeys.map(k => dailyCounts.get(k) || 0))
+  const prevAvg = mean(prevKeys.map(k => dailyCounts.get(k) || 0))
+
+  const deltaPct = prevAvg > 0 ? ((lastAvg - prevAvg) / prevAvg) * 100 : null
+  const dPct = deltaPct === null ? null : round1(deltaPct)
+
+  const summary =
+    dPct === null
+      ? 'Not enough history yet to describe a short-term trend.'
+      : dPct > 8
+        ? 'Average daily kicks have increased gradually over the past few days.'
+        : dPct < -8
+          ? 'Average daily kicks have been a bit lower over the past few days.'
+          : 'Movement intensity has remained fairly steady recently.'
+
+  return { deltaPct: dPct, summary }
+}
+
+function round1(n: number): number {
+  return Math.round(n * 10) / 10
 }
 

@@ -73,6 +73,62 @@ export interface AIInsights {
   }
   recommendations: string[]
   cautions: string[]
+  typicalNow?: {
+    headline: string
+    bullets: string[]
+    sentence: string
+  }
+  rhythm?: {
+    binMinutes: 30 | 60
+    bins: number[]
+    max: number
+    windowLabel: string | null
+    windowDaysWithActivity: number | null
+    windowDaysTotal: number | null
+  }
+  stability?: {
+    label: 'stable' | 'slightly-variable' | 'highly-variable'
+    summary: string
+    dailyStdDev: number | null
+    peakShiftMinutes: number | null
+  }
+  trend?: {
+    summary: string
+    deltaPct5d: number | null
+    baseline?: {
+      label:
+        | 'within-normal'
+        | 'slightly-quieter'
+        | 'much-quieter'
+        | 'slightly-higher'
+        | 'much-higher'
+        | 'insufficient-data'
+      summary: string
+      zScore: number | null
+    }
+  }
+  nextActivity?: {
+    confidence: 'high' | 'medium' | 'low' | 'insufficient-data'
+    reasoning: string
+  }
+  suggestedCheckIn?: {
+    windowLabel: string | null
+    reason: string
+  }
+  explainability?: {
+    daysWindow: number
+    kicksUsed: number
+    daysWithData: number
+    ignored: string[]
+  }
+  weeklySummary?: {
+    weekStart: string
+    weekEnd: string
+    pregnancyWeek: number
+    summary: string
+    cached: boolean
+    generated_at: string
+  }
   generated_at: string
 }
 

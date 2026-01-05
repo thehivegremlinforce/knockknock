@@ -54,6 +54,7 @@ Run:
 This creates:
 - `public.profiles`
 - `public.kicks`
+- `public.ai_weekly_summaries` (weekly narrative cache for AI)
 
 ### Additional column required for AI
 
@@ -63,6 +64,12 @@ The AI + Settings due-date feature requires:
 alter table public.profiles add column if not exists due_date date;
 comment on column public.profiles.due_date is 'Expected due date for pregnancy tracking and AI insights';
 ```
+
+### Weekly narrative cache (optional but recommended)
+
+If you want the “This week in movement” summary to be cached (cheaper + consistent), ensure these exist:
+- Table: `public.ai_weekly_summaries` (created by `db/schema.sql`)
+- RLS policies (created by `db/rls.sql`)
 
 ### Common gotchas
 

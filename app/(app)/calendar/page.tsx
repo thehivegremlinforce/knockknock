@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import type { Kick } from '@/lib/types'
 import { format, parseISO, startOfMonth, endOfMonth, getDayKey } from '@/lib/date'
-import { groupKicksIntoSessions } from '@/lib/analytics'
+import { buildRhythmBins, getSuggestedCheckinWindow, groupKicksIntoSessions } from '@/lib/analytics'
 import { Loader2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -136,6 +136,9 @@ export default function CalendarPage() {
 
   const sessions = selectedDate ? groupKicksIntoSessions(selectedDayKicks) : []
 
+  const miniRhythm = allKicks.length > 0 ? buildRhythmBins(allKicks, 7, 60) : null
+  const miniWindow = miniRhythm ? getSuggestedCheckinWindow(miniRhythm) : null
+
   // Days with kicks for dot indicator
   const daysWithKicks = Array.from(dailyCounts.keys())
     .filter(key => (dailyCounts.get(key) || 0) > 0)
@@ -189,6 +192,44 @@ export default function CalendarPage() {
             </CardContent>
           </Card>
         </div>
+      )}
+
+      {/* Rhythm fingerprint (mini) */}
+      {miniRhythm && (
+        <Card>
+          <CardContent className="p-6 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="font-medium">Your baby’s rhythm (last 7 days)</div>
+                <div className="text-xs text-muted-foreground">
+                  Darker = more kicks logged
+                </div>
+              </div>
+              {miniWindow?.label && (
+                <div className="text-xs text-muted-foreground text-right">
+                  Top window<br />
+                  <span className="font-medium text-foreground">{miniWindow.label}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-12 gap-1">
+              {miniRhythm.bins.map((v, idx) => {
+                const max = Math.max(1, miniRhythm.max)
+                const t = v / max
+                const alpha = 0.08 + t * 0.85
+                return (
+                  <div
+                    key={idx}
+                    className="h-5 rounded"
+                    title={`Bin ${idx + 1}: ${v} kicks`}
+                    style={{ backgroundColor: `hsl(var(--primary) / ${alpha})` }}
+                  />
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Calendar */}

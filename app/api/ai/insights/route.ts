@@ -1,9 +1,19 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import type { AIInsights, Kick } from '@/lib/types'
-import { calculatePregnancyWeekFromDueDate, getPregnancyLabel } from '@/lib/pregnancy'
+import { calculatePregnancyWeekFromDueDate, getPregnancyLabel, getTypicalNowCopy } from '@/lib/pregnancy'
 import { predictNextKick } from '@/lib/prediction'
-import { getHourlyDistribution, getMostActiveTimeWindow } from '@/lib/analytics'
+import {
+  buildRhythmBins,
+  computeBaseline,
+  computeStability,
+  computeTrend,
+  countDaysWithActivityInWindow,
+  getHourlyDistribution,
+  getMostActiveTimeWindow,
+  getSuggestedCheckinWindow,
+} from '@/lib/analytics'
+import { endOfWeek, format, startOfWeek } from '@/lib/date'
 
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions'
 
@@ -34,6 +44,33 @@ function buildAverages(kicks: Kick[]) {
     avgPerWeek: round1(avgPerWeek),
     avgPerMonth: round1(avgPerMonth),
   }
+}
+
+function getConfidenceReasoning(
+  confidence: AIInsights['nextActivity'] extends infer T
+    ? T extends { confidence: infer C }
+      ? C
+      : any
+    : any,
+  totalKicks: number,
+  daysTracked: number,
+  peakWindowLabel: string | null,
+  stability: { label: string; peakShiftMinutes: number | null }
+): string {
+  if (confidence === 'insufficient-data') {
+    return 'Not enough kick history yet to estimate a reliable timing pattern.'
+  }
+
+  const parts: string[] = []
+  if (daysTracked >= 5) parts.push(`based on ${daysTracked} tracked day(s)`)
+  if (totalKicks >= 30) parts.push(`${totalKicks} total kicks`)
+  if (peakWindowLabel) parts.push(`consistent activity around ${peakWindowLabel}`)
+  if (stability.label === 'stable') parts.push('timing has been consistent recently')
+  if (stability.label === 'slightly-variable') parts.push('some day-to-day variation is present')
+  if (stability.label === 'highly-variable') parts.push('timing varies more across days')
+
+  if (parts.length === 0) return 'Based on your recent kick timing and pattern.'
+  return `Reason: ${parts.join(', ')}.`
 }
 
 export async function POST(request: Request) {
@@ -112,11 +149,20 @@ export async function POST(request: Request) {
     const kickList = (kicks ?? []) as Kick[]
     const pregnancyWeek = calculatePregnancyWeekFromDueDate(dueDate)
     const pregnancyLabel = getPregnancyLabel(pregnancyWeek)
+    const typicalNow = getTypicalNowCopy(pregnancyWeek)
 
     const prediction = predictNextKick(kickList)
     const hourly = getHourlyDistribution(kickList)
     const peakWindow = getMostActiveTimeWindow(kickList)
     const averages = buildAverages(kickList)
+    const rhythm = buildRhythmBins(kickList, 14, 60)
+    const suggested = getSuggestedCheckinWindow(rhythm)
+    const windowDays = suggested
+      ? countDaysWithActivityInWindow(kickList, suggested, 7)
+      : { daysWithActivity: 0, daysTotal: 0 }
+    const stability = computeStability(kickList, 14)
+    const baseline = computeBaseline(kickList, 14)
+    const trend = computeTrend(kickList, 5)
 
     const topPeakHours = hourly
       .slice()
@@ -134,6 +180,36 @@ export async function POST(request: Request) {
       probabilityNext30Min: prediction.probabilityNext30Min,
       probabilityNext60Min: prediction.probabilityNext60Min,
       topPeakHours,
+    }
+
+    // Weekly narrative cache (hybrid): store weekly summary if missing/stale.
+    const now = new Date()
+    const weekStart = startOfWeek(now, { weekStartsOn: 1 })
+    const weekEnd = endOfWeek(now, { weekStartsOn: 1 })
+    const weekStartKey = format(weekStart, 'yyyy-MM-dd')
+    const weekEndKey = format(weekEnd, 'yyyy-MM-dd')
+
+    let weeklySummary: AIInsights['weeklySummary'] | undefined = undefined
+    try {
+      const { data: existing } = await supabase
+        .from('ai_weekly_summaries')
+        .select('summary,created_at,pregnancy_week,week_start,week_end')
+        .eq('user_id', user.id)
+        .eq('week_start', weekStartKey)
+        .maybeSingle()
+
+      if (existing?.summary) {
+        weeklySummary = {
+          weekStart: existing.week_start,
+          weekEnd: existing.week_end,
+          pregnancyWeek: existing.pregnancy_week,
+          summary: existing.summary,
+          cached: true,
+          generated_at: existing.created_at,
+        }
+      }
+    } catch {
+      // If table doesn't exist yet, ignore; app can still return on-demand insights.
     }
 
     const prompt = [
@@ -156,6 +232,10 @@ export async function POST(request: Request) {
       `- lastKickAt: ${baseStats.lastKickAt ?? 'none'}`,
       `- peakHoursTop3: ${topPeakHours.map(p => `${p.hour}:00 (${p.probability}%)`).join(', ') || 'none'}`,
       `- mostActive2HourWindow: ${peakWindow ? peakWindow.label : 'unknown'}`,
+      `- stability: ${stability.label} (peakShiftMinutes: ${stability.peakShiftMinutes ?? 'n/a'})`,
+      `- trend: ${trend.deltaPct === null ? 'n/a' : `${trend.deltaPct}%`} (last 5 vs previous 5 days)`,
+      `- baseline: ${baseline.label}`,
+      `- suggestedCheckInWindow: ${suggested?.label ?? 'n/a'} (seen ${windowDays.daysWithActivity}/${windowDays.daysTotal} recent tracked day(s))`,
       `- nextKickPrediction: ${safeIso(prediction.nextKickTime) ?? 'unknown'}`,
       `- probabilityNext30Min: ${baseStats.probabilityNext30Min}%`,
       `- probabilityNext60Min: ${baseStats.probabilityNext60Min}%`,
@@ -214,7 +294,125 @@ export async function POST(request: Request) {
       stats: baseStats,
       recommendations: Array.isArray(parsed.recommendations) ? parsed.recommendations.map(String) : [],
       cautions: Array.isArray(parsed.cautions) ? parsed.cautions.map(String) : [],
+      typicalNow,
+      rhythm: {
+        binMinutes: rhythm.binMinutes,
+        bins: rhythm.bins,
+        max: rhythm.max,
+        windowLabel: suggested?.label ?? null,
+        windowDaysWithActivity: suggested ? windowDays.daysWithActivity : null,
+        windowDaysTotal: suggested ? windowDays.daysTotal : null,
+      },
+      stability: {
+        label: stability.label,
+        summary: stability.summary,
+        dailyStdDev: stability.dailyStdDev,
+        peakShiftMinutes: stability.peakShiftMinutes,
+      },
+      trend: {
+        summary: trend.summary,
+        deltaPct5d: trend.deltaPct,
+        baseline: {
+          label: baseline.label,
+          summary: baseline.summary,
+          zScore: baseline.zScore,
+        },
+      },
+      nextActivity: {
+        confidence: prediction.confidence,
+        reasoning: getConfidenceReasoning(
+          prediction.confidence,
+          baseStats.totalKicks,
+          baseStats.daysTracked,
+          peakWindow?.label ?? null,
+          { label: stability.label, peakShiftMinutes: stability.peakShiftMinutes }
+        ),
+      },
+      suggestedCheckIn: {
+        windowLabel: suggested?.label ?? null,
+        reason: suggested
+          ? `Suggested from your recent rhythm (seen on ${windowDays.daysWithActivity}/${windowDays.daysTotal} recent tracked day(s)).`
+          : 'Track a few more kicks to unlock a personalized check-in window.',
+      },
+      explainability: {
+        daysWindow: rhythm.daysWindow,
+        kicksUsed: rhythm.kicksUsed,
+        daysWithData: rhythm.daysWithData,
+        ignored: [
+          `Only kicks from the last ${rhythm.daysWindow} days are used for rhythm.`,
+          'Days with no recorded kicks are not treated as “zero activity” (they may simply be untracked).',
+          'AI text is informational and not medical advice.',
+        ],
+      },
+      weeklySummary,
       generated_at: new Date().toISOString(),
+    }
+
+    // If weekly summary missing and the table exists, generate a weekly narrative and store it.
+    if (!weeklySummary) {
+      try {
+        const weeklyPrompt = [
+          `Write ONE calm paragraph titled “This week in movement” (no bullet points).`,
+          `Keep it reassuring and observational. No medical advice.`,
+          ``,
+          `PREGNANCY: ${pregnancyLabel} (due date: ${dueDate}).`,
+          `WEEK RANGE: ${weekStartKey} to ${weekEndKey}`,
+          `STATS: avgPerDay=${baseStats.avgPerDay}, stability=${stability.label}, suggestedWindow=${suggested?.label ?? 'n/a'}, trend=${trend.summary}`,
+        ].join('\n')
+
+        const weeklyRes = await fetch(OPENAI_URL, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'gpt-4o',
+            temperature: 0.4,
+            response_format: { type: 'json_object' },
+            messages: [
+              { role: 'system', content: 'You are a helpful assistant.' },
+              {
+                role: 'user',
+                content:
+                  `${weeklyPrompt}\n\nReturn ONLY valid JSON: {\"weeklySummary\": \"...\"}`,
+              },
+            ],
+          }),
+        })
+
+        const weeklyJson = await weeklyRes.json().catch(() => null)
+        const weeklyContent = weeklyJson?.choices?.[0]?.message?.content
+        if (weeklyRes.ok && typeof weeklyContent === 'string') {
+          const parsedWeekly = JSON.parse(weeklyContent)
+          const text = String(parsedWeekly.weeklySummary ?? '').trim()
+          if (text) {
+            await supabase
+              .from('ai_weekly_summaries')
+              .upsert(
+                {
+                  user_id: user.id,
+                  week_start: weekStartKey,
+                  week_end: weekEndKey,
+                  pregnancy_week: pregnancyWeek,
+                  summary: text,
+                },
+                { onConflict: 'user_id,week_start' }
+              )
+
+            response.weeklySummary = {
+              weekStart: weekStartKey,
+              weekEnd: weekEndKey,
+              pregnancyWeek,
+              summary: text,
+              cached: false,
+              generated_at: new Date().toISOString(),
+            }
+          }
+        }
+      } catch {
+        // best-effort
+      }
     }
 
     return NextResponse.json(response)
