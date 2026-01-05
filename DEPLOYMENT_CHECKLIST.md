@@ -82,9 +82,10 @@ git push -u origin main
 ### 3. Update Supabase for Production
 - [ ] Opened Supabase project settings
 - [ ] Navigated to Authentication > URL Configuration
-- [ ] Updated Site URL to Vercel URL
-- [ ] Added redirect URL: `https://your-app.vercel.app`
+- [ ] Updated Site URL to Vercel URL (e.g., `https://your-app.vercel.app`)
+- [ ] Added redirect URL: `https://your-app.vercel.app/**` (note the `/**` at the end)
 - [ ] Saved changes
+- [ ] **IMPORTANT**: This must be done BEFORE users can verify their emails!
 
 ### 4. Production Testing
 - [ ] Visited production URL
