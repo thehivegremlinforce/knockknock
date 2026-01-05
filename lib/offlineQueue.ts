@@ -90,6 +90,7 @@ export class OfflineQueue {
         user_id: item.user_id,
         occurred_at: item.occurred_at,
         is_manual: item.is_manual,
+        activity_state: item.activity_state ?? 'resting',
       }))
 
       // Check if user is authenticated

@@ -65,6 +65,29 @@ alter table public.profiles add column if not exists due_date date;
 comment on column public.profiles.due_date is 'Expected due date for pregnancy tracking and AI insights';
 ```
 
+### Activity state (Resting / Standard / Active)
+
+The Home “Activity” toggle stores:
+- `profiles.default_activity_state` (default for new kicks)
+- `kicks.activity_state` (captured per kick)
+
+If you deployed before this feature, run:
+
+```sql
+alter table public.profiles
+  add column if not exists default_activity_state text default 'resting';
+alter table public.kicks
+  add column if not exists activity_state text default 'resting';
+
+update public.profiles
+  set default_activity_state = 'resting'
+  where default_activity_state is null;
+
+update public.kicks
+  set activity_state = 'resting'
+  where activity_state is null;
+```
+
 ### Weekly narrative cache (optional but recommended)
 
 If you want the “This week in movement” summary to be cached (cheaper + consistent), ensure these exist:

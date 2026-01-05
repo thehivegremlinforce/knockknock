@@ -343,6 +343,29 @@ export default function AIPage() {
                 <CardDescription>Gentle observations based on your personal baseline.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
+                {insights.activityContext && (
+                  <div>
+                    <div className="font-medium">Activity context</div>
+                    <div className="text-xs text-muted-foreground">
+                      Default: {insights.activityContext.defaultActivityState}
+                    </div>
+                    <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                      <div className="rounded border p-2">
+                        <div className="text-muted-foreground">Resting</div>
+                        <div className="font-medium">{insights.activityContext.breakdown.resting}</div>
+                      </div>
+                      <div className="rounded border p-2">
+                        <div className="text-muted-foreground">Standard</div>
+                        <div className="font-medium">{insights.activityContext.breakdown.standard}</div>
+                      </div>
+                      <div className="rounded border p-2">
+                        <div className="text-muted-foreground">Active</div>
+                        <div className="font-medium">{insights.activityContext.breakdown.active}</div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {insights.stability && (
                   <div>
                     <div className="font-medium">

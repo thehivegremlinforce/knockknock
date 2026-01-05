@@ -20,9 +20,54 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [isOnline, setIsOnline] = useState(true)
+  const [activityState, setActivityState] = useState<'resting' | 'standard' | 'active'>('resting')
   const { toast } = useToast()
   const supabase = createClient()
   const offlineQueue = getOfflineQueue()
+
+  async function loadPreferences() {
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('default_activity_state')
+        .eq('id', user.id)
+        .maybeSingle()
+
+      if (error) return
+
+      const saved = data?.default_activity_state
+      if (saved === 'resting' || saved === 'standard' || saved === 'active') {
+        setActivityState(saved)
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  async function saveActivityState(next: 'resting' | 'standard' | 'active') {
+    setActivityState(next)
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user || !user.email) return
+
+      await supabase
+        .from('profiles')
+        .upsert(
+          {
+            id: user.id,
+            email: user.email,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            default_activity_state: next,
+          },
+          { onConflict: 'id' }
+        )
+    } catch {
+      // ignore
+    }
+  }
 
   // Fetch kicks and compute prediction
   async function loadData() {
@@ -134,6 +179,7 @@ export default function HomePage() {
         user_id: user.id,
         occurred_at: occurredAt,
         is_manual: false,
+        activity_state: activityState,
         created_at: occurredAt,
       }
 
@@ -144,6 +190,7 @@ export default function HomePage() {
         user_id: user.id,
         occurred_at: occurredAt,
         is_manual: false,
+        activity_state: activityState,
       })
 
       // Optimistically update UI
@@ -219,6 +266,7 @@ export default function HomePage() {
 
   // Load initial data
   useEffect(() => {
+    loadPreferences()
     loadData()
 
     // Reload data every minute to update prediction
@@ -265,6 +313,37 @@ export default function HomePage() {
           )}
         </div>
       </div>
+
+      {/* Activity state toggle */}
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="font-medium text-sm">Activity</div>
+              <div className="text-xs text-muted-foreground">
+                Context for new kicks (default: Resting)
+              </div>
+            </div>
+            <div className="flex rounded-lg border bg-background p-1">
+              {(['resting', 'standard', 'active'] as const).map((s) => (
+                <button
+                  key={s}
+                  onClick={() => saveActivityState(s)}
+                  className={
+                    'px-3 py-1 text-xs rounded-md transition-colors ' +
+                    (activityState === s
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent')
+                  }
+                  aria-pressed={activityState === s}
+                >
+                  {s === 'resting' ? 'Resting' : s === 'standard' ? 'Standard' : 'Active'}
+                </button>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Prediction card */}
       {prediction && (

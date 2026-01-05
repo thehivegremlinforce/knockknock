@@ -118,7 +118,7 @@ export async function POST(request: Request) {
 
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('due_date,email,timezone')
+      .select('due_date,email,timezone,default_activity_state')
       .eq('id', user.id)
       .maybeSingle()
 
@@ -179,6 +179,21 @@ export async function POST(request: Request) {
     const typicalNow = getTypicalNowCopy(pregnancyWeek)
 
     const timeZone = (profile as any)?.timezone || 'UTC'
+    const defaultActivityStateRaw = (profile as any)?.default_activity_state
+    const defaultActivityState: 'resting' | 'standard' | 'active' =
+      defaultActivityStateRaw === 'standard' || defaultActivityStateRaw === 'active' ? defaultActivityStateRaw : 'resting'
+
+    const activityBreakdown: Record<'resting' | 'standard' | 'active', number> = {
+      resting: 0,
+      standard: 0,
+      active: 0,
+    }
+    for (const k of kickList) {
+      const s = (k as any).activity_state
+      if (s === 'standard') activityBreakdown.standard++
+      else if (s === 'active') activityBreakdown.active++
+      else activityBreakdown.resting++ // includes null/unknown => resting (backfill behavior)
+    }
 
     const prediction = predictNextKick(kickList)
     const hourly = getHourlyDistributionTZ(kickList, timeZone)
@@ -246,6 +261,7 @@ export async function POST(request: Request) {
       `- Do NOT say anything alarming.`,
       `- If you mention caution, do it gently and suggest contacting a healthcare provider.`,
       `- Keep responses concise, reassuring, and practical.`,
+      `- If enough data exists, you may compare movement patterns across user activity contexts (Resting/Standard/Active) in a gentle, observational way.`,
       ``,
       `PREGNANCY: ${pregnancyLabel} (due date: ${dueDate}).`,
       ``,
@@ -261,6 +277,8 @@ export async function POST(request: Request) {
       `- stability: ${stability.label} (peakShiftMinutes: ${stability.peakShiftMinutes ?? 'n/a'})`,
       `- trend: ${trend.deltaPct === null ? 'n/a' : `${trend.deltaPct}%`} (last 5 vs previous 5 days)`,
       `- baseline: ${baseline.label}`,
+      `- activityContextDefault: ${defaultActivityState}`,
+      `- activityContextBreakdown: resting=${activityBreakdown.resting}, standard=${activityBreakdown.standard}, active=${activityBreakdown.active}`,
       `- suggestedCheckInWindow: ${suggested?.label ?? 'n/a'} (seen ${windowDays.daysWithActivity}/${windowDays.daysTotal} recent tracked day(s))`,
       `- nextKickPrediction: ${safeIso(prediction.nextKickTime) ?? 'unknown'}`,
       `- probabilityNext30Min: ${baseStats.probabilityNext30Min}%`,
@@ -359,6 +377,10 @@ export async function POST(request: Request) {
         reason: suggested
           ? `Suggested from your recent rhythm (seen on ${windowDays.daysWithActivity}/${windowDays.daysTotal} recent tracked day(s)).`
           : 'Track a few more kicks to unlock a personalized check-in window.',
+      },
+      activityContext: {
+        defaultActivityState,
+        breakdown: activityBreakdown,
       },
       explainability: {
         daysWindow: rhythm.daysWindow,

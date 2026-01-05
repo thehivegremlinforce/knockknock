@@ -139,6 +139,7 @@ export default function ManualEntryPage() {
         user_id: user.id,
         occurred_at: kick.timestamp.toISOString(),
         is_manual: true,
+        activity_state: 'resting',
       }))
 
       // Batch insert

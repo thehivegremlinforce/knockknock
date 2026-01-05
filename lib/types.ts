@@ -5,6 +5,7 @@ export interface Kick {
   user_id: string
   occurred_at: string // ISO timestamp
   is_manual: boolean
+  activity_state?: 'resting' | 'standard' | 'active' | null
   created_at: string
 }
 
@@ -13,6 +14,7 @@ export interface Profile {
   email: string
   timezone: string
   due_date?: string | null // YYYY-MM-DD
+  default_activity_state?: 'resting' | 'standard' | 'active' | null
   created_at: string
 }
 
@@ -37,6 +39,7 @@ export interface OfflineQueueItem {
   user_id: string
   occurred_at: string
   is_manual: boolean
+  activity_state?: 'resting' | 'standard' | 'active' | null
   synced: boolean
   retryCount: number
   createdAt: string
@@ -128,6 +131,10 @@ export interface AIInsights {
     summary: string
     cached: boolean
     generated_at: string
+  }
+  activityContext?: {
+    defaultActivityState: 'resting' | 'standard' | 'active'
+    breakdown: Record<'resting' | 'standard' | 'active', number>
   }
   generated_at: string
 }
