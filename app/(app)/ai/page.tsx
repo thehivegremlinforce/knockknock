@@ -69,11 +69,26 @@ export default function AIPage() {
     try {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
+      if (!user.email) {
+        toast({
+          title: 'Could not save',
+          description: 'Missing email on your account. Please sign out and sign in again.',
+          variant: 'destructive',
+        })
+        return
+      }
 
       const { error } = await supabase
         .from('profiles')
-        .update({ due_date: dueDate })
-        .eq('id', user.id)
+        .upsert(
+          {
+            id: user.id,
+            email: user.email,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            due_date: dueDate,
+          },
+          { onConflict: 'id' }
+        )
 
       if (error) {
         console.error('Failed to save due date:', error)
@@ -106,7 +121,11 @@ export default function AIPage() {
 
     setGenerating(true)
     try {
-      const res = await fetch('/api/ai/insights', { method: 'POST' })
+      const res = await fetch('/api/ai/insights', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dueDate }),
+      })
       const body = await res.json().catch(() => null)
 
       if (!res.ok) {

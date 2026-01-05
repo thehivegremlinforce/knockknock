@@ -36,7 +36,7 @@ function buildAverages(kicks: Kick[]) {
   }
 }
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
     const apiKey = process.env.OPENAI_API_KEY
     if (!apiKey) {
@@ -50,9 +50,11 @@ export async function POST() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+    const body = await request.json().catch(() => null)
+
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('due_date')
+      .select('due_date,email,timezone')
       .eq('id', user.id)
       .maybeSingle()
 
@@ -60,12 +62,40 @@ export async function POST() {
       return NextResponse.json({ error: profileError.message }, { status: 500 })
     }
 
-    const dueDate = profile?.due_date as string | null | undefined
+    // Prefer due date supplied by client (Generate button), otherwise fallback to stored profile
+    const dueDateFromClient =
+      typeof (body as any)?.dueDate === 'string' ? (body as any).dueDate : null
+    const dueDate = (dueDateFromClient ?? (profile?.due_date as any)) as string | null | undefined
     if (!dueDate) {
       return NextResponse.json(
         { error: 'Please set a due date first.' },
         { status: 400 }
       )
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+      return NextResponse.json({ error: 'Invalid due date format.' }, { status: 400 })
+    }
+
+    // Persist due date if provided
+    if (dueDateFromClient) {
+      if (!user.email) {
+        return NextResponse.json({ error: 'Missing user email.' }, { status: 400 })
+      }
+      const { error: upsertError } = await supabase
+        .from('profiles')
+        .upsert(
+          {
+            id: user.id,
+            email: (profile as any)?.email ?? user.email,
+            timezone: (profile as any)?.timezone ?? 'UTC',
+            due_date: dueDateFromClient,
+          },
+          { onConflict: 'id' }
+        )
+      if (upsertError) {
+        return NextResponse.json({ error: upsertError.message }, { status: 500 })
+      }
     }
 
     const { data: kicks, error: kicksError } = await supabase
