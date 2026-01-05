@@ -1,0 +1,253 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useToast } from '@/components/ui/use-toast'
+import { useTheme } from 'next-themes'
+import { LogOut, Moon, Sun, Download, Trash2 } from 'lucide-react'
+import type { Kick } from '@/lib/types'
+import { format } from '@/lib/date'
+
+export default function SettingsPage() {
+  const [email, setEmail] = useState<string>('')
+  const [loading, setLoading] = useState(false)
+  const router = useRouter()
+  const { toast } = useToast()
+  const { theme, setTheme } = useTheme()
+  const supabase = createClient()
+
+  useEffect(() => {
+    async function loadUser() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (user) {
+        setEmail(user.email || '')
+      }
+    }
+    loadUser()
+  }, [])
+
+  async function handleLogout() {
+    setLoading(true)
+    try {
+      await supabase.auth.signOut()
+      toast({
+        title: 'Signed out',
+        description: 'You have been signed out successfully',
+      })
+      router.push('/login')
+      router.refresh()
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to sign out',
+        variant: 'destructive',
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleExportData() {
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      const { data, error } = await supabase
+        .from('kicks')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('occurred_at', { ascending: true })
+
+      if (error) {
+        toast({
+          title: 'Export failed',
+          description: error.message,
+          variant: 'destructive',
+        })
+        return
+      }
+
+      // Convert to CSV
+      const kicks = data as Kick[]
+      const csv = [
+        'Date,Time,Is Manual',
+        ...kicks.map(kick => {
+          const date = new Date(kick.occurred_at)
+          return `${format(date, 'yyyy-MM-dd')},${format(date, 'HH:mm:ss')},${kick.is_manual ? 'Yes' : 'No'}`
+        })
+      ].join('\n')
+
+      // Download
+      const blob = new Blob([csv], { type: 'text/csv' })
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `knock-knock-export-${format(new Date(), 'yyyy-MM-dd')}.csv`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      window.URL.revokeObjectURL(url)
+
+      toast({
+        title: 'Data exported',
+        description: `${kicks.length} kicks exported to CSV`,
+      })
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to export data',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  async function handleClearData() {
+    if (!confirm('Are you sure you want to delete all your kicks? This cannot be undone.')) {
+      return
+    }
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      const { error } = await supabase
+        .from('kicks')
+        .delete()
+        .eq('user_id', user.id)
+
+      if (error) {
+        toast({
+          title: 'Failed to clear data',
+          description: error.message,
+          variant: 'destructive',
+        })
+      } else {
+        toast({
+          title: 'Data cleared',
+          description: 'All your kicks have been deleted',
+        })
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to clear data',
+        variant: 'destructive',
+      })
+    }
+  }
+
+  return (
+    <div className="container max-w-2xl mx-auto px-4 py-8 space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Settings</h1>
+        <p className="text-muted-foreground text-sm mt-1">
+          Manage your account and preferences
+        </p>
+      </div>
+
+      {/* Account */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Account</CardTitle>
+          <CardDescription>Your account information</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <div className="text-sm font-medium text-muted-foreground">Email</div>
+            <div className="text-lg mt-1">{email}</div>
+          </div>
+
+          <Button
+            onClick={handleLogout}
+            variant="outline"
+            disabled={loading}
+            className="w-full"
+          >
+            <LogOut className="w-4 h-4 mr-2" />
+            {loading ? 'Signing out...' : 'Sign out'}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Appearance */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Appearance</CardTitle>
+          <CardDescription>Customize how the app looks</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="font-medium">Theme</div>
+              <div className="text-sm text-muted-foreground">
+                Choose your preferred theme
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant={theme === 'light' ? 'default' : 'outline'}
+                size="icon"
+                onClick={() => setTheme('light')}
+              >
+                <Sun className="w-4 h-4" />
+              </Button>
+              <Button
+                variant={theme === 'dark' ? 'default' : 'outline'}
+                size="icon"
+                onClick={() => setTheme('dark')}
+              >
+                <Moon className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Data */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Data</CardTitle>
+          <CardDescription>Export or delete your data</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Button
+            onClick={handleExportData}
+            variant="outline"
+            className="w-full"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Export data to CSV
+          </Button>
+
+          <Button
+            onClick={handleClearData}
+            variant="destructive"
+            className="w-full"
+          >
+            <Trash2 className="w-4 h-4 mr-2" />
+            Clear all data
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* About */}
+      <Card>
+        <CardHeader>
+          <CardTitle>About</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm text-muted-foreground space-y-2">
+          <p><strong>Knock Knock</strong> - Baby Kick Tracker</p>
+          <p>Version 1.0.0</p>
+          <p>Built with Next.js, Supabase, and ❤️</p>
+          <p className="text-xs pt-2">
+            Optimized for Vercel Free Tier and Supabase Free Tier
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
