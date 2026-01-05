@@ -314,37 +314,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Activity state toggle */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <div className="font-medium text-sm">Activity</div>
-              <div className="text-xs text-muted-foreground">
-                Context for new kicks (default: Resting)
-              </div>
-            </div>
-            <div className="flex rounded-lg border bg-background p-1">
-              {(['resting', 'standard', 'active'] as const).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => saveActivityState(s)}
-                  className={
-                    'px-3 py-1 text-xs rounded-md transition-colors ' +
-                    (activityState === s
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-accent')
-                  }
-                  aria-pressed={activityState === s}
-                >
-                  {s === 'resting' ? 'Resting' : s === 'standard' ? 'Standard' : 'Active'}
-                </button>
-              ))}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Prediction card */}
       {prediction && (
         <PredictionCard prediction={prediction} />
@@ -353,6 +322,37 @@ export default function HomePage() {
       {/* Huge kick button */}
       <div className="py-8 flex flex-col items-center gap-6">
         <KickButton onKick={handleKick} disabled={syncing} />
+
+        {/* Activity state toggle */}
+        <Card className="w-full">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="font-medium text-sm">Activity</div>
+                <div className="text-xs text-muted-foreground">
+                  Context for new kicks (default: Resting)
+                </div>
+              </div>
+              <div className="flex rounded-lg border bg-background p-1">
+                {(['resting', 'standard', 'active'] as const).map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => saveActivityState(s)}
+                    className={
+                      'px-3 py-1 text-xs rounded-md transition-colors ' +
+                      (activityState === s
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-accent')
+                    }
+                    aria-pressed={activityState === s}
+                  >
+                    {s === 'resting' ? 'Resting' : s === 'standard' ? 'Standard' : 'Active'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Today's count */}
         <div className="text-center">
