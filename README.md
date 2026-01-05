@@ -35,7 +35,68 @@ Key optimizations:
 - **Authentication**: Supabase Auth (email + password)
 - **Charts**: Recharts
 - **Prediction**: simple-statistics (time series analysis)
+- **AI Insights**: OpenAI (`gpt-4o`)
 - **Deployment**: Vercel
+
+## 🏗️ Architecture
+
+### High-level system diagram
+
+```mermaid
+flowchart TD
+  User[UserBrowser_iOS_PWA] --> NextApp[NextJS14_AppRouter]
+  NextApp --> Middleware[NextMiddleware_SupabaseSSR]
+  Middleware --> SupabaseAuth[SupabaseAuth]
+  NextApp --> Pages[ClientPages_UI]
+  Pages --> OfflineQueue[OfflineQueue_LocalStorage]
+  OfflineQueue --> SupabaseDB[SupabasePostgres_RLS]
+  Pages --> SupabaseClient[SupabaseJS_BrowserClient]
+  SupabaseClient --> SupabaseDB
+
+  Pages -->|"POST /api/ai/insights"| ApiAI[NextRouteHandler_AI]
+  ApiAI --> SupabaseServer[SupabaseSSR_ServerClient]
+  SupabaseServer --> SupabaseDB
+  ApiAI --> OpenAI[gpt-4o_OpenAI_API]
+
+  NextApp --> Icons[IconRoutes_ImageResponse]
+  NextApp --> Manifest[public_manifest.json]
+```
+
+### Key flows (sequence)
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant P as ClientPages
+  participant Q as OfflineQueue
+  participant S as SupabaseDB
+  participant A as ApiAI
+  participant O as OpenAI
+
+  rect rgb(245,245,245)
+    note over U,P: RecordKick_Tap
+    U->>P: TapKickButton
+    P->>Q: addKick(local)
+    P->>P: optimisticUI_update
+    alt online
+      P->>Q: syncQueue()
+      Q->>S: upsert_kicks(user_id,RLS)
+      S-->>Q: success
+    else offline
+      note over Q: queued_until_online
+    end
+  end
+
+  rect rgb(245,245,245)
+    note over U,P: GenerateAIInsights
+    U->>P: ClickGenerateInsights
+    P->>A: POST /api/ai/insights {dueDate}
+    A->>S: fetch profile+recent_kicks
+    A->>O: prompt_with_stats_and_week
+    O-->>A: json_insights
+    A-->>P: AIInsights
+  end
+```
 
 ## 🛠️ Local Development Setup
 
