@@ -293,7 +293,12 @@ export default function HomePage() {
     <div className="container max-w-2xl mx-auto px-4 py-8 space-y-8">
       {/* Sync status indicator */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Knock Knock</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold">Knock Knock</h1>
+          <div className="px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-semibold">
+            {todayCount} today
+          </div>
+        </div>
         <div className="flex items-center gap-2 text-sm">
           {syncing ? (
             <>
@@ -354,11 +359,7 @@ export default function HomePage() {
           </CardContent>
         </Card>
 
-        {/* Today's count */}
-        <div className="text-center">
-          <div className="text-5xl font-bold text-primary">{todayCount}</div>
-          <div className="text-sm text-muted-foreground mt-1">kicks today</div>
-        </div>
+        {/* Count moved to header */}
       </div>
 
       {/* Recent kicks with delete option */}
