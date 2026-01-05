@@ -24,7 +24,7 @@ export default async function AppLayout({
       <Link
         href="/settings"
         aria-label="Settings"
-        className="fixed right-4 top-1/2 -translate-y-1/2 z-50 rounded-full p-2 bg-background/70 backdrop-blur border border-border text-foreground hover:bg-accent transition-colors shadow-sm"
+        className="fixed right-4 top-24 z-50 rounded-full p-2 bg-background/70 backdrop-blur border border-border text-foreground hover:bg-accent transition-colors shadow-sm"
       >
         <Settings className="w-5 h-5" />
       </Link>
