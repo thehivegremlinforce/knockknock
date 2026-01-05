@@ -15,6 +15,8 @@ import {
   differenceInMinutes,
   differenceInSeconds,
   parseISO,
+  isAfter,
+  isBefore,
 } from 'date-fns'
 
 export {
@@ -34,6 +36,8 @@ export {
   differenceInMinutes,
   differenceInSeconds,
   parseISO,
+  isAfter,
+  isBefore,
 }
 
 export function formatTime(date: Date | string): string {

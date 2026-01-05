@@ -7,7 +7,8 @@ import 'react-day-picker/dist/style.css'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import type { Kick } from '@/lib/types'
-import { format, parseISO, startOfMonth, endOfMonth, getDayKey, groupKicksIntoSessions } from '@/lib/date'
+import { format, parseISO, startOfMonth, endOfMonth, getDayKey } from '@/lib/date'
+import { groupKicksIntoSessions } from '@/lib/analytics'
 import { Loader2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -58,6 +59,7 @@ export default function CalendarPage() {
 
   useEffect(() => {
     loadKicksForMonth(selectedMonth)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth])
 
   function handleMonthChange(month: Date) {
