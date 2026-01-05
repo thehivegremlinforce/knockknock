@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { KickButton } from '@/components/KickButton'
 import { PredictionCard } from '@/components/PredictionCard'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { getOfflineQueue } from '@/lib/offlineQueue'
 import { predictNextKick } from '@/lib/prediction'
 import { getTodayKicks } from '@/lib/analytics'
@@ -55,6 +57,56 @@ export default function HomePage() {
       console.error('Error loading data:', error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  // Handle delete kick
+  async function handleDeleteKick(kickId: string) {
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      console.log('Deleting kick:', kickId)
+
+      // Delete from database
+      const { error } = await supabase
+        .from('kicks')
+        .delete()
+        .eq('id', kickId)
+        .eq('user_id', user.id)
+
+      if (error) {
+        console.error('Error deleting kick:', error)
+        toast({
+          title: 'Error',
+          description: 'Failed to delete kick',
+          variant: 'destructive',
+        })
+        return
+      }
+
+      // Update UI
+      setKicks(prev => prev.filter(k => k.id !== kickId))
+      
+      // Recalculate today's count
+      const updatedKicks = kicks.filter(k => k.id !== kickId)
+      setTodayCount(getTodayKicks(updatedKicks))
+
+      // Recompute prediction
+      const newPrediction = predictNextKick(updatedKicks)
+      setPrediction(newPrediction)
+
+      toast({
+        title: 'Kick removed',
+        description: 'The kick has been deleted',
+      })
+    } catch (error) {
+      console.error('Error deleting kick:', error)
+      toast({
+        title: 'Error',
+        description: 'Failed to delete kick',
+        variant: 'destructive',
+      })
     }
   }
 
@@ -230,10 +282,51 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Last kick time */}
+      {/* Recent kicks with delete option */}
       {kicks.length > 0 && (
-        <div className="text-center text-sm text-muted-foreground">
-          Last kick: {new Date(kicks[0].occurred_at).toLocaleTimeString()}
+        <div className="space-y-4">
+          <div className="text-center text-sm text-muted-foreground">
+            Last kick: {new Date(kicks[0].occurred_at).toLocaleTimeString()}
+          </div>
+          
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Recent Kicks</CardTitle>
+              <CardDescription>Tap X to remove if recorded by mistake</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {kicks.slice(0, 10).map((kick) => (
+                <div
+                  key={kick.id}
+                  className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="text-2xl">👶</div>
+                    <div>
+                      <div className="text-sm font-medium">
+                        {new Date(kick.occurred_at).toLocaleTimeString([], { 
+                          hour: '2-digit', 
+                          minute: '2-digit' 
+                        })}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {new Date(kick.occurred_at).toLocaleDateString()}
+                      </div>
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleDeleteKick(kick.id)}
+                    className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                  >
+                    <span className="sr-only">Delete kick</span>
+                    <span className="text-lg">×</span>
+                  </Button>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         </div>
       )}
     </div>
