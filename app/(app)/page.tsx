@@ -295,8 +295,8 @@ export default function HomePage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold">Knock Knock</h1>
-          <div className="px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-semibold">
-            {todayCount} today
+          <div className="px-3 py-1 rounded-full bg-yellow-400/15 text-yellow-300 text-sm font-semibold ring-1 ring-yellow-400/30">
+            {todayCount} {todayCount === 1 ? 'kick' : 'kicks'} today
           </div>
         </div>
         <div className="flex items-center gap-2 text-sm">
