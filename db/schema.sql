@@ -10,6 +10,7 @@ create table if not exists profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
   timezone text default 'UTC',
+  due_date date,
   created_at timestamptz default now()
 );
 
@@ -32,6 +33,7 @@ create index if not exists kicks_user_created_idx on kicks(user_id, created_at d
 -- Comments for documentation
 comment on table profiles is 'User profile information';
 comment on table kicks is 'Individual kick records with timestamps';
+comment on column profiles.due_date is 'Expected due date for pregnancy tracking and AI insights';
 comment on column kicks.is_manual is 'True if kick was manually entered, false if recorded in real-time';
 comment on index kicks_user_occurred_idx is 'Optimizes queries for user kicks ordered by occurrence time';
 comment on index kicks_user_created_idx is 'Optimizes queries for recently created kicks';

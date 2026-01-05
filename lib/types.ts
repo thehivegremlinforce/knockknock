@@ -12,6 +12,7 @@ export interface Profile {
   id: string
   email: string
   timezone: string
+  due_date?: string | null // YYYY-MM-DD
   created_at: string
 }
 
@@ -51,5 +52,27 @@ export interface HourlyDistribution {
   hour: number
   count: number
   percentage: number
+}
+
+export interface AIInsights {
+  pregnancyWeek: number
+  pregnancyLabel: string
+  summary: string
+  kickAnalysis: string
+  activityPrediction: string
+  stats: {
+    totalKicks: number
+    daysTracked: number
+    avgPerDay: number
+    avgPerWeek: number
+    avgPerMonth: number
+    lastKickAt: string | null
+    probabilityNext30Min: number
+    probabilityNext60Min: number
+    topPeakHours: Array<{ hour: number; probability: number }>
+  }
+  recommendations: string[]
+  cautions: string[]
+  generated_at: string
 }
 

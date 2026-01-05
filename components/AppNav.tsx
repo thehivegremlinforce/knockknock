@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Plus, BarChart3, Calendar, Settings } from 'lucide-react'
+import { Home, Plus, BarChart3, Calendar, Settings, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const navigation = [
@@ -10,6 +10,7 @@ const navigation = [
   { name: 'Manual', href: '/manual', icon: Plus },
   { name: 'History', href: '/history', icon: BarChart3 },
   { name: 'Calendar', href: '/calendar', icon: Calendar },
+  { name: 'AI', href: '/ai', icon: Sparkles },
   { name: 'Settings', href: '/settings', icon: Settings },
 ]
 
