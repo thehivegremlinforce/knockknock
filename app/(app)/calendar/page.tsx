@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 
 export default function CalendarPage() {
   const [kicks, setKicks] = useState<Kick[]>([])
+  const [allKicks, setAllKicks] = useState<Kick[]>([]) // For stats calculation
   const [selectedDate, setSelectedDate] = useState<Date | undefined>()
   const [selectedMonth, setSelectedMonth] = useState(new Date())
   const [loading, setLoading] = useState(true)
@@ -57,7 +58,65 @@ export default function CalendarPage() {
     }
   }
 
+  async function loadAllKicks() {
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      // Load all kicks for statistics
+      const { data, error } = await supabase
+        .from('kicks')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('occurred_at', { ascending: false })
+
+      if (error) {
+        console.error('Error fetching all kicks:', error)
+        return
+      }
+
+      setAllKicks(data || [])
+    } catch (error) {
+      console.error('Error loading all kicks:', error)
+    }
+  }
+
+  function calculateStats() {
+    if (allKicks.length === 0) {
+      return { avgPerDay: 0, avgPerWeek: 0, avgPerMonth: 0 }
+    }
+
+    // Group kicks by day
+    const dayMap = new Map<string, number>()
+    allKicks.forEach(kick => {
+      const dayKey = getDayKey(kick.occurred_at)
+      dayMap.set(dayKey, (dayMap.get(dayKey) || 0) + 1)
+    })
+
+    const daysWithKicks = dayMap.size
+    const totalKicks = allKicks.length
+
+    // Calculate date range
+    const oldestKick = new Date(allKicks[allKicks.length - 1].occurred_at)
+    const newestKick = new Date(allKicks[0].occurred_at)
+    const daysDiff = Math.max(1, Math.ceil((newestKick.getTime() - oldestKick.getTime()) / (1000 * 60 * 60 * 24)))
+
+    // Calculate averages
+    const avgPerDay = daysWithKicks > 0 ? totalKicks / daysWithKicks : 0
+    const avgPerWeek = (totalKicks / daysDiff) * 7
+    const avgPerMonth = (totalKicks / daysDiff) * 30
+
+    return {
+      avgPerDay: Math.round(avgPerDay * 10) / 10,
+      avgPerWeek: Math.round(avgPerWeek * 10) / 10,
+      avgPerMonth: Math.round(avgPerMonth * 10) / 10,
+    }
+  }
+
+  const stats = calculateStats()
+
   useEffect(() => {
+    loadAllKicks()
     loadKicksForMonth(selectedMonth)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth])
@@ -77,22 +136,13 @@ export default function CalendarPage() {
 
   const sessions = selectedDate ? groupKicksIntoSessions(selectedDayKicks) : []
 
-  // Custom day renderer with kick counts
-  function DayContent(day: Date) {
-    const dayKey = getDayKey(day)
-    const count = dailyCounts.get(dayKey) || 0
-
-    return (
-      <div className="relative w-full h-full flex items-center justify-center">
-        <span>{day.getDate()}</span>
-        {count > 0 && (
-          <span className="absolute bottom-0 right-0 w-5 h-5 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
-            {count}
-          </span>
-        )}
-      </div>
-    )
-  }
+  // Days with kicks for dot indicator
+  const daysWithKicks = Array.from(dailyCounts.keys())
+    .filter(key => (dailyCounts.get(key) || 0) > 0)
+    .map(key => {
+      const [year, month, day] = key.split('-').map(Number)
+      return new Date(year, month - 1, day)
+    })
 
   if (loading) {
     return (
@@ -111,6 +161,36 @@ export default function CalendarPage() {
         </p>
       </div>
 
+      {/* Statistics */}
+      {allKicks.length > 0 && (
+        <div className="grid grid-cols-3 gap-4">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center">
+                <div className="text-3xl font-bold text-primary">{stats.avgPerDay}</div>
+                <div className="text-sm text-muted-foreground mt-1">Avg per day</div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center">
+                <div className="text-3xl font-bold text-primary">{stats.avgPerWeek}</div>
+                <div className="text-sm text-muted-foreground mt-1">Avg per week</div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center">
+                <div className="text-3xl font-bold text-primary">{stats.avgPerMonth}</div>
+                <div className="text-sm text-muted-foreground mt-1">Avg per month</div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Calendar */}
       <Card>
         <CardContent className="p-6">
@@ -122,18 +202,25 @@ export default function CalendarPage() {
               month={selectedMonth}
               onMonthChange={handleMonthChange}
               modifiers={{
-                hasKicks: (day) => {
-                  const dayKey = getDayKey(day)
-                  return (dailyCounts.get(dayKey) || 0) > 0
-                },
+                hasKicks: daysWithKicks,
               }}
-              modifiersStyles={{
-                hasKicks: {
-                  fontWeight: 'bold',
-                },
+              modifiersClassNames={{
+                hasKicks: 'has-kicks-day',
               }}
               className="mx-auto"
             />
+          </div>
+          
+          {/* Legend */}
+          <div className="flex items-center justify-center gap-4 mt-4 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-primary"></div>
+              <span>Has kicks</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-6 h-6 rounded-full border-2 border-primary"></div>
+              <span>Selected</span>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -231,6 +318,24 @@ export default function CalendarPage() {
         .rdp-custom .rdp-day_today {
           font-weight: bold;
           color: hsl(var(--primary));
+        }
+        .rdp-custom .has-kicks-day {
+          position: relative;
+          font-weight: 600;
+        }
+        .rdp-custom .has-kicks-day::after {
+          content: '';
+          position: absolute;
+          bottom: 2px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 6px;
+          height: 6px;
+          background-color: hsl(var(--primary));
+          border-radius: 50%;
+        }
+        .rdp-custom .rdp-day_selected.has-kicks-day::after {
+          background-color: hsl(var(--primary-foreground));
         }
       `}</style>
     </div>
