@@ -244,7 +244,7 @@ export default function SettingsPage() {
           <p>Version 1.0.0</p>
           <p>Built with Next.js, Supabase, and ❤️</p>
           <p className="text-xs pt-2">
-            Optimized for Vercel Free Tier and Supabase Free Tier
+            Built by Brian in Australia 🇦🇺
           </p>
         </CardContent>
       </Card>
