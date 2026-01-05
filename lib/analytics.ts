@@ -25,6 +25,51 @@ export function getWeekKicks(kicks: Kick[]): number {
   return kicks.filter(kick => isThisWeek(parseISO(kick.occurred_at))).length
 }
 
+const MS_PER_DAY = 1000 * 60 * 60 * 24
+
+function defaultTimeZone(): string {
+  // Browser: user locale tz. Server: default to UTC.
+  if (typeof window !== 'undefined') {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone
+  }
+  return 'UTC'
+}
+
+function getZonedParts(iso: string, timeZone: string): { dayKey: string; hour: number; minute: number } {
+  const d = new Date(iso)
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(d)
+
+  const map: Record<string, string> = {}
+  for (const p of parts) map[p.type] = p.value
+
+  const dayKey = `${map.year}-${map.month}-${map.day}`
+  const hour = Number(map.hour)
+  const minute = Number(map.minute)
+
+  return { dayKey, hour, minute }
+}
+
+function getZonedDayKeyFromDate(date: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date)
+
+  const map: Record<string, string> = {}
+  for (const p of parts) map[p.type] = p.value
+  return `${map.year}-${map.month}-${map.day}`
+}
+
 /**
  * Calculate average kicks per day over a period
  */
@@ -279,7 +324,8 @@ export function buildRhythmBins(
   kicks: Kick[],
   daysWindow: number = 14,
   binMinutes: 30 | 60 = 60,
-  now: Date = new Date()
+  now: Date = new Date(),
+  timeZone: string = defaultTimeZone()
 ): RhythmBins {
   const start = subDays(now, daysWindow)
   const binsCount = Math.floor((24 * 60) / binMinutes)
@@ -292,11 +338,12 @@ export function buildRhythmBins(
     const d = parseISO(k.occurred_at)
     if (!isAfter(d, start) && d.getTime() !== start.getTime()) continue
 
-    const minutes = d.getHours() * 60 + d.getMinutes()
+    const zp = getZonedParts(k.occurred_at, timeZone)
+    const minutes = zp.hour * 60 + zp.minute
     const idx = Math.max(0, Math.min(binsCount - 1, Math.floor(minutes / binMinutes)))
     bins[idx]++
     used++
-    daySet.add(format(startOfDay(d), 'yyyy-MM-dd'))
+    daySet.add(zp.dayKey)
   }
 
   const max = bins.reduce((m, v) => (v > m ? v : m), 0)
@@ -362,7 +409,8 @@ export function countDaysWithActivityInWindow(
   kicks: Kick[],
   window: ActivityWindow,
   daysWindow: number = 7,
-  now: Date = new Date()
+  now: Date = new Date(),
+  timeZone: string = defaultTimeZone()
 ): { daysWithActivity: number; daysTotal: number } {
   const start = subDays(now, daysWindow)
   const dayToHas = new Map<string, boolean>()
@@ -371,10 +419,11 @@ export function countDaysWithActivityInWindow(
     const d = parseISO(k.occurred_at)
     if (!isAfter(d, start) && d.getTime() !== start.getTime()) continue
 
-    const dayKey = format(startOfDay(d), 'yyyy-MM-dd')
+    const zp = getZonedParts(k.occurred_at, timeZone)
+    const dayKey = zp.dayKey
     if (dayToHas.get(dayKey)) continue
 
-    const mins = d.getHours() * 60 + d.getMinutes()
+    const mins = zp.hour * 60 + zp.minute
     const inWindow = window.endMinute > window.startMinute
       ? mins >= window.startMinute && mins < window.endMinute
       : mins >= window.startMinute || mins < window.endMinute
@@ -396,7 +445,8 @@ export function countDaysWithActivityInWindow(
 export function computeStability(
   kicks: Kick[],
   daysWindow: number = 14,
-  now: Date = new Date()
+  now: Date = new Date(),
+  timeZone: string = defaultTimeZone()
 ): StabilityResult {
   const start = subDays(now, daysWindow)
 
@@ -407,16 +457,17 @@ export function computeStability(
     const d = parseISO(k.occurred_at)
     if (!isAfter(d, start) && d.getTime() !== start.getTime()) continue
 
-    const dayKey = format(startOfDay(d), 'yyyy-MM-dd')
+    const dayKey = getZonedParts(k.occurred_at, timeZone).dayKey
     dailyCounts.set(dayKey, (dailyCounts.get(dayKey) || 0) + 1)
   }
 
   // Peak minute per day via hour histogram (good enough for drift).
   for (const dayKey of Array.from(dailyCounts.keys())) {
-    const dayKicks = kicks.filter(k => format(startOfDay(parseISO(k.occurred_at)), 'yyyy-MM-dd') === dayKey)
+    const dayKicks = kicks.filter(k => getZonedParts(k.occurred_at, timeZone).dayKey === dayKey)
     const hourCounts = new Array(24).fill(0)
     for (const k of dayKicks) {
-      hourCounts[parseISO(k.occurred_at).getHours()]++
+      const hour = getZonedParts(k.occurred_at, timeZone).hour
+      hourCounts[hour]++
     }
     let bestHour = 0
     let best = -1
@@ -460,16 +511,17 @@ export function computeStability(
 export function computeBaseline(
   kicks: Kick[],
   baselineDays: number = 14,
-  now: Date = new Date()
+  now: Date = new Date(),
+  timeZone: string = defaultTimeZone()
 ): BaselineResult {
-  const todayKey = format(startOfDay(now), 'yyyy-MM-dd')
+  const todayKey = getZonedDayKeyFromDate(now, timeZone)
   const start = subDays(now, baselineDays)
 
   const dailyCounts = new Map<string, number>()
   for (const k of kicks) {
     const d = parseISO(k.occurred_at)
     if (!isAfter(d, start) && d.getTime() !== start.getTime()) continue
-    const key = format(startOfDay(d), 'yyyy-MM-dd')
+    const key = getZonedParts(k.occurred_at, timeZone).dayKey
     dailyCounts.set(key, (dailyCounts.get(key) || 0) + 1)
   }
 
@@ -526,7 +578,8 @@ export function computeBaseline(
 export function computeTrend(
   kicks: Kick[],
   daysBlock: number = 5,
-  now: Date = new Date()
+  now: Date = new Date(),
+  timeZone: string = defaultTimeZone()
 ): { deltaPct: number | null; summary: string } {
   const start = subDays(now, daysBlock * 2)
   const dailyCounts = new Map<string, number>()
@@ -534,7 +587,7 @@ export function computeTrend(
   for (const k of kicks) {
     const d = parseISO(k.occurred_at)
     if (!isAfter(d, start) && d.getTime() !== start.getTime()) continue
-    const key = format(startOfDay(d), 'yyyy-MM-dd')
+    const key = getZonedParts(k.occurred_at, timeZone).dayKey
     dailyCounts.set(key, (dailyCounts.get(key) || 0) + 1)
   }
 
@@ -565,5 +618,86 @@ export function computeTrend(
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10
+}
+
+/**
+ * Timezone-aware variants for existing analytics outputs.
+ * These keep backward compatibility by defaulting to browser tz (client) or UTC (server).
+ */
+export function getHourlyDistributionTZ(kicks: Kick[], timeZone: string = defaultTimeZone()): HourlyDistribution[] {
+  const hourCounts = new Array(24).fill(0)
+  kicks.forEach(kick => {
+    const hour = getZonedParts(kick.occurred_at, timeZone).hour
+    hourCounts[hour]++
+  })
+  const total = kicks.length
+  return hourCounts.map((count, hour) => ({
+    hour,
+    count,
+    percentage: total > 0 ? Math.round((count / total) * 100) : 0,
+  }))
+}
+
+export function getMostActiveTimeWindowTZ(
+  kicks: Kick[],
+  days: number = 14,
+  timeZone: string = defaultTimeZone(),
+  now: Date = new Date()
+): { startHour: number; endHour: number; count: number; label: string } | null {
+  if (kicks.length < 5) return null
+
+  const start = subDays(now, days)
+  const hourCounts = new Array(24).fill(0)
+
+  kicks.forEach(kick => {
+    const d = parseISO(kick.occurred_at)
+    if (!isAfter(d, start) && d.getTime() !== start.getTime()) return
+    const hour = getZonedParts(kick.occurred_at, timeZone).hour
+    hourCounts[hour]++
+  })
+
+  let maxCount = 0
+  let bestStartHour = 0
+  for (let hour = 0; hour < 24; hour++) {
+    const nextHour = (hour + 1) % 24
+    const windowCount = hourCounts[hour] + hourCounts[nextHour]
+    if (windowCount > maxCount) {
+      maxCount = windowCount
+      bestStartHour = hour
+    }
+  }
+
+  const endHour = (bestStartHour + 2) % 24
+  return {
+    startHour: bestStartHour,
+    endHour,
+    count: maxCount,
+    label: formatTimeWindow(bestStartHour, endHour),
+  }
+}
+
+export function getDailyKickStatsTZ(
+  kicks: Kick[],
+  days: number = 30,
+  timeZone: string = defaultTimeZone()
+): DailyKickStats[] {
+  const dailyMap = new Map<string, Kick[]>()
+
+  kicks.forEach(kick => {
+    const dateKey = getZonedParts(kick.occurred_at, timeZone).dayKey
+    if (!dailyMap.has(dateKey)) dailyMap.set(dateKey, [])
+    dailyMap.get(dateKey)!.push(kick)
+  })
+
+  const stats: DailyKickStats[] = []
+  dailyMap.forEach((dayKicks, date) => {
+    stats.push({
+      date,
+      count: dayKicks.length,
+      sessions: groupKicksIntoSessions(dayKicks),
+    })
+  })
+
+  return stats.sort((a, b) => b.date.localeCompare(a.date))
 }
 

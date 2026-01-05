@@ -9,8 +9,8 @@ import {
   computeStability,
   computeTrend,
   countDaysWithActivityInWindow,
-  getHourlyDistribution,
-  getMostActiveTimeWindow,
+  getHourlyDistributionTZ,
+  getMostActiveTimeWindowTZ,
   getSuggestedCheckinWindow,
 } from '@/lib/analytics'
 import { endOfWeek, format, startOfWeek } from '@/lib/date'
@@ -71,6 +71,33 @@ function getConfidenceReasoning(
 
   if (parts.length === 0) return 'Based on your recent kick timing and pattern.'
   return `Reason: ${parts.join(', ')}.`
+}
+
+function getZonedWeekRangeKeys(now: Date, timeZone: string): { weekStartKey: string; weekEndKey: string } {
+  const weekday = (d: Date) =>
+    new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' }).format(d)
+
+  const dayKey = (d: Date) => {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(d)
+    const map: Record<string, string> = {}
+    for (const p of parts) map[p.type] = p.value
+    return `${map.year}-${map.month}-${map.day}`
+  }
+
+  // Find Monday in user's timezone by stepping back day-by-day
+  let start = new Date(now)
+  for (let i = 0; i < 7; i++) {
+    if (weekday(start) === 'Mon') break
+    start = new Date(start.getTime() - 24 * 60 * 60 * 1000)
+  }
+
+  const end = new Date(start.getTime() + 6 * 24 * 60 * 60 * 1000)
+  return { weekStartKey: dayKey(start), weekEndKey: dayKey(end) }
 }
 
 export async function POST(request: Request) {
@@ -151,18 +178,20 @@ export async function POST(request: Request) {
     const pregnancyLabel = getPregnancyLabel(pregnancyWeek)
     const typicalNow = getTypicalNowCopy(pregnancyWeek)
 
+    const timeZone = (profile as any)?.timezone || 'UTC'
+
     const prediction = predictNextKick(kickList)
-    const hourly = getHourlyDistribution(kickList)
-    const peakWindow = getMostActiveTimeWindow(kickList)
+    const hourly = getHourlyDistributionTZ(kickList, timeZone)
+    const peakWindow = getMostActiveTimeWindowTZ(kickList, 14, timeZone)
     const averages = buildAverages(kickList)
-    const rhythm = buildRhythmBins(kickList, 14, 60)
+    const rhythm = buildRhythmBins(kickList, 14, 60, new Date(), timeZone)
     const suggested = getSuggestedCheckinWindow(rhythm)
     const windowDays = suggested
-      ? countDaysWithActivityInWindow(kickList, suggested, 7)
+      ? countDaysWithActivityInWindow(kickList, suggested, 7, new Date(), timeZone)
       : { daysWithActivity: 0, daysTotal: 0 }
-    const stability = computeStability(kickList, 14)
-    const baseline = computeBaseline(kickList, 14)
-    const trend = computeTrend(kickList, 5)
+    const stability = computeStability(kickList, 14, new Date(), timeZone)
+    const baseline = computeBaseline(kickList, 14, new Date(), timeZone)
+    const trend = computeTrend(kickList, 5, new Date(), timeZone)
 
     const topPeakHours = hourly
       .slice()
@@ -184,10 +213,7 @@ export async function POST(request: Request) {
 
     // Weekly narrative cache (hybrid): store weekly summary if missing/stale.
     const now = new Date()
-    const weekStart = startOfWeek(now, { weekStartsOn: 1 })
-    const weekEnd = endOfWeek(now, { weekStartsOn: 1 })
-    const weekStartKey = format(weekStart, 'yyyy-MM-dd')
-    const weekEndKey = format(weekEnd, 'yyyy-MM-dd')
+    const { weekStartKey, weekEndKey } = getZonedWeekRangeKeys(now, timeZone)
 
     let weeklySummary: AIInsights['weeklySummary'] | undefined = undefined
     try {
