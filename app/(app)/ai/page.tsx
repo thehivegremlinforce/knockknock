@@ -263,7 +263,12 @@ export default function AIPage() {
 
               {dailyTypical?.generated_at && (
                 <div className="text-xs text-muted-foreground">
-                  Updated {new Date(dailyTypical.generated_at).toLocaleDateString()}
+                  Updated {new Date(dailyTypical.generated_at).toLocaleDateString()} at{' '}
+                  {new Date(dailyTypical.generated_at).toLocaleTimeString([], {
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    hour12: true,
+                  })}
                 </div>
               )}
             </div>
