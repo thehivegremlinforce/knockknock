@@ -122,7 +122,7 @@ export function getBabyFruitSize(week: number): { emoji: string; name: string } 
     29: { emoji: '🥥', name: 'Butternut Squash' },
     30: { emoji: '🎃', name: 'Cucumber' },
     31: { emoji: '🥥', name: 'Coconut' },
-    32: { emoji: '🥥', name: 'Jicama' },
+    32: { emoji: '🎃', name: 'Papaya' },
     33: { emoji: '🍍', name: 'Pineapple' },
     34: { emoji: '🥥', name: 'Cantaloupe' },
     35: { emoji: '🍈', name: 'Honeydew Melon' },
