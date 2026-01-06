@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect } from 'react'
 import { Home, Plus, BarChart3, Calendar, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -15,6 +16,12 @@ const navigation = [
 
 export function AppNav() {
   const pathname = usePathname()
+  const router = useRouter()
+
+  useEffect(() => {
+    // Prefetch tab routes for snappier navigation
+    navigation.forEach((item) => router.prefetch(item.href))
+  }, [router])
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border">
@@ -32,14 +39,14 @@ export function AppNav() {
                 'flex-1 flex flex-col items-center justify-center px-3 py-2 rounded-lg transition-colors min-h-[52px]',
                 isAI
                   ? cn(
-                      isActive
+                isActive
                         ? 'bg-[hsl(var(--brand-accent))] text-[hsl(var(--brand-accent-foreground))]'
                         : 'bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] hover:bg-[hsl(var(--brand-accent)/0.20)]',
                       'ring-1 ring-[hsl(var(--brand-accent)/0.30)]'
                     )
                   : isActive
-                    ? 'text-primary bg-primary/10'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                  ? 'text-primary bg-primary/10'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
               )}
             >
               <Icon

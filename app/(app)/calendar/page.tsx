@@ -17,7 +17,8 @@ export default function CalendarPage() {
   const [allKicks, setAllKicks] = useState<Kick[]>([]) // For stats calculation
   const [selectedDate, setSelectedDate] = useState<Date | undefined>()
   const [selectedMonth, setSelectedMonth] = useState(new Date())
-  const [loading, setLoading] = useState(true)
+  const [monthLoading, setMonthLoading] = useState(true)
+  const [statsLoading, setStatsLoading] = useState(true)
   const [dailyCounts, setDailyCounts] = useState<Map<string, number>>(new Map())
   const supabase = createClient()
 
@@ -31,7 +32,7 @@ export default function CalendarPage() {
 
       const { data, error } = await supabase
         .from('kicks')
-        .select('*')
+        .select('id,occurred_at,is_manual')
         .eq('user_id', user.id)
         .gte('occurred_at', start.toISOString())
         .lte('occurred_at', end.toISOString())
@@ -54,7 +55,7 @@ export default function CalendarPage() {
     } catch (error) {
       console.error('Error loading data:', error)
     } finally {
-      setLoading(false)
+      setMonthLoading(false)
     }
   }
 
@@ -63,12 +64,17 @@ export default function CalendarPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
-      // Load all kicks for statistics
+      // Load a bounded window for statistics (keeps tab switching snappy as history grows)
+      const ninetyDaysAgo = new Date()
+      ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+
       const { data, error } = await supabase
         .from('kicks')
-        .select('*')
+        .select('occurred_at')
         .eq('user_id', user.id)
+        .gte('occurred_at', ninetyDaysAgo.toISOString())
         .order('occurred_at', { ascending: false })
+        .limit(5000)
 
       if (error) {
         console.error('Error fetching all kicks:', error)
@@ -78,6 +84,8 @@ export default function CalendarPage() {
       setAllKicks(data || [])
     } catch (error) {
       console.error('Error loading all kicks:', error)
+    } finally {
+      setStatsLoading(false)
     }
   }
 
@@ -117,13 +125,17 @@ export default function CalendarPage() {
 
   useEffect(() => {
     loadAllKicks()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
     loadKicksForMonth(selectedMonth)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth])
 
   function handleMonthChange(month: Date) {
     setSelectedMonth(month)
-    setLoading(true)
+    setMonthLoading(true)
   }
 
   function handleDayClick(day: Date | undefined) {
@@ -147,14 +159,6 @@ export default function CalendarPage() {
       return new Date(year, month - 1, day)
     })
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    )
-  }
-
   return (
     <div className="container max-w-4xl mx-auto px-4 py-8 space-y-6">
       <div>
@@ -165,7 +169,7 @@ export default function CalendarPage() {
       </div>
 
       {/* Statistics */}
-      {allKicks.length > 0 && (
+      {!statsLoading && allKicks.length > 0 && (
         <div className="grid grid-cols-3 gap-4">
           <Card>
             <CardContent className="pt-6">
@@ -195,7 +199,7 @@ export default function CalendarPage() {
       )}
 
       {/* Rhythm fingerprint (mini) */}
-      {miniRhythm && (
+      {!statsLoading && miniRhythm && (
         <Card>
           <CardContent className="p-6 space-y-3">
             <div className="flex items-center justify-between">
@@ -235,6 +239,12 @@ export default function CalendarPage() {
       {/* Calendar */}
       <Card>
         <CardContent className="p-6">
+          {monthLoading && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
+              <Loader2 className="w-3 h-3 animate-spin" />
+              Loading month…
+            </div>
+          )}
           <div className="rdp-custom">
             <DayPicker
               mode="single"

@@ -54,7 +54,7 @@ export function PredictionCard({ prediction, subPanelLabel }: PredictionCardProp
           <CardTitle className="text-base flex items-center gap-2">
             <TrendingUp className="w-4 h-4" />
             Next Kick
-          </CardTitle>
+        </CardTitle>
           <span className={cn('text-xs font-semibold', confidenceColors[confidence])}>
             {confidenceLabels[confidence]}
           </span>
@@ -79,7 +79,7 @@ export function PredictionCard({ prediction, subPanelLabel }: PredictionCardProp
             <div className="text-xs text-muted-foreground">30m / 60m</div>
             <div className="text-sm font-semibold tabular-nums">
               {probabilityNext30Min}% / {probabilityNext60Min}%
-            </div>
+          </div>
           </div>
         </div>
 
@@ -111,7 +111,7 @@ export function PredictionCard({ prediction, subPanelLabel }: PredictionCardProp
                 )
                 .join(', ')}
             </span>
-          </div>
+                </div>
         )}
 
         {/* Sub panel (e.g., birth countdown) */}

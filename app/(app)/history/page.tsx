@@ -65,14 +65,6 @@ export default function HistoryPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    )
-  }
-
   const todayKicks = getTodayKicks(kicks)
   const weekKicks = getWeekKicks(kicks)
   const avgPerDay = getAverageKicksPerDay(kicks, 30)
@@ -89,16 +81,27 @@ export default function HistoryPage() {
         </p>
       </div>
 
+      {loading && (
+        <Card>
+          <CardContent className="py-10 flex items-center justify-center gap-2 text-muted-foreground">
+            <Loader2 className="w-5 h-5 animate-spin text-primary" />
+            Loading history…
+          </CardContent>
+        </Card>
+      )}
+
       {/* Dashboard cards */}
-      <DashboardCards
-        todayKicks={todayKicks}
-        weekKicks={weekKicks}
-        avgPerDay={avgPerDay}
-        mostActiveWindow={mostActiveWindow?.label || null}
-      />
+      {!loading && (
+        <DashboardCards
+          todayKicks={todayKicks}
+          weekKicks={weekKicks}
+          avgPerDay={avgPerDay}
+          mostActiveWindow={mostActiveWindow?.label || null}
+        />
+      )}
 
       {/* Daily kicks chart */}
-      {dailyStats.length > 0 && (
+      {!loading && dailyStats.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>Daily Kicks</CardTitle>
@@ -111,7 +114,7 @@ export default function HistoryPage() {
       )}
 
       {/* Hourly distribution */}
-      {hourlyDist.some(h => h.count > 0) && (
+      {!loading && hourlyDist.some(h => h.count > 0) && (
         <Card>
           <CardHeader>
             <CardTitle>Hour of Day Distribution</CardTitle>
@@ -124,7 +127,7 @@ export default function HistoryPage() {
       )}
 
       {/* Sessions list */}
-      {sessions.length > 0 && (
+      {!loading && sessions.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>Recent Sessions</CardTitle>
@@ -176,7 +179,7 @@ export default function HistoryPage() {
         </Card>
       )}
 
-      {kicks.length === 0 && (
+      {!loading && kicks.length === 0 && (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
             <p>No kicks recorded yet</p>

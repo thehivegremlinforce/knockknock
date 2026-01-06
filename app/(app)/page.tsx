@@ -309,7 +309,7 @@ export default function HomePage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3 flex-wrap">
-          <h1 className="text-2xl font-bold">Knock Knock</h1>
+        <h1 className="text-2xl font-bold">Knock Knock</h1>
           <div className="px-3 py-1 rounded-full bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] text-sm font-semibold ring-1 ring-[hsl(var(--brand-accent)/0.30)]">
             {todayCount} {todayCount === 1 ? 'kick' : 'kicks'} today
           </div>
@@ -352,7 +352,7 @@ export default function HomePage() {
                   </button>
                 ))}
               </div>
-            </div>
+        </div>
           </CardContent>
         </Card>
 
@@ -362,8 +362,8 @@ export default function HomePage() {
       {/* Recent kicks with delete option */}
       {kicks.length > 0 && (
         <div className="space-y-4">
-          <div className="text-center text-sm text-muted-foreground">
-            Last kick: {new Date(kicks[0].occurred_at).toLocaleTimeString()}
+        <div className="text-center text-sm text-muted-foreground">
+          Last kick: {new Date(kicks[0].occurred_at).toLocaleTimeString()}
           </div>
           
           <Card>

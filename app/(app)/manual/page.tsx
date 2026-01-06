@@ -65,11 +65,11 @@ export default function ManualEntryPage() {
     const newKicks: PendingKick[] = []
     for (let i = 0; i < kickCount; i++) {
       const timestamp = new Date(baseTimestamp.getTime() + (i * 1000)) // Add i seconds
-      
-      // Check for duplicates in pending list
-      const isDuplicate = pendingKicks.some(
+
+    // Check for duplicates in pending list
+    const isDuplicate = pendingKicks.some(
         kick => Math.abs(kick.timestamp.getTime() - timestamp.getTime()) < 1000 // Within 1 second
-      )
+    )
 
       if (!isDuplicate) {
         newKicks.push({
