@@ -8,10 +8,9 @@ import { cn } from '@/lib/utils'
 
 interface PredictionCardProps {
   prediction: PredictionResult
-  subPanelLabel?: string | null
 }
 
-export function PredictionCard({ prediction, subPanelLabel }: PredictionCardProps) {
+export function PredictionCard({ prediction }: PredictionCardProps) {
   const { nextKickTime, confidence, probabilityNext30Min, probabilityNext60Min, topPeakHours } = prediction
 
   // Confidence colors
@@ -112,15 +111,6 @@ export function PredictionCard({ prediction, subPanelLabel }: PredictionCardProp
                 .join(', ')}
             </span>
                 </div>
-        )}
-
-        {/* Sub panel (e.g., birth countdown) */}
-        {subPanelLabel && (
-          <div className="pt-3 border-t">
-            <div className="px-3 py-2 rounded-lg bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] text-sm font-semibold ring-1 ring-[hsl(var(--brand-accent)/0.30)] animate-pulse">
-              {subPanelLabel}
-            </div>
-          </div>
         )}
       </CardContent>
     </Card>

@@ -330,17 +330,44 @@ export default function HomePage() {
     <div className="container max-w-2xl mx-auto px-4 py-8 space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3 flex-wrap">
         <h1 className="text-2xl font-bold">Knock Knock</h1>
-          <div className="px-3 py-1 rounded-full bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] text-sm font-semibold ring-1 ring-[hsl(var(--brand-accent)/0.30)]">
-            {todayCount} {todayCount === 1 ? 'kick' : 'kicks'} today
-          </div>
+        
+        {/* Sync status */}
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          {syncing ? (
+            <>
+              <Loader2 className="w-3 h-3 animate-spin" />
+              <span>Syncing…</span>
+            </>
+          ) : !isOnline ? (
+            <>
+              <WifiOff className="w-3 h-3 text-orange-500" />
+              <span>Offline</span>
+            </>
+          ) : (
+            <>
+              <CheckCircle2 className="w-3 h-3 text-green-500" />
+              <span>Synced</span>
+            </>
+          )}
         </div>
+      </div>
+
+      {/* Stats bubbles - kicks today + countdown */}
+      <div className="flex gap-3 flex-wrap">
+        <div className="flex-1 min-w-[200px] px-4 py-3 rounded-lg bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] text-sm font-semibold ring-1 ring-[hsl(var(--brand-accent)/0.30)]">
+          {todayCount} {todayCount === 1 ? 'kick' : 'kicks'} today
+        </div>
+        {birthCountdownLabel && (
+          <div className="flex-1 min-w-[200px] px-4 py-3 rounded-lg bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] text-sm font-semibold ring-1 ring-[hsl(var(--brand-accent)/0.30)] animate-pulse">
+            {birthCountdownLabel}
+          </div>
+        )}
       </div>
 
       {/* Prediction card */}
       {prediction && (
-        <PredictionCard prediction={prediction} subPanelLabel={birthCountdownLabel} />
+        <PredictionCard prediction={prediction} />
       )}
 
       {/* Huge kick button */}
@@ -429,25 +456,6 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Sync status moved to bottom */}
-      <div className="pt-2 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-        {syncing ? (
-          <>
-            <Loader2 className="w-3 h-3 animate-spin" />
-            <span>Syncing…</span>
-          </>
-        ) : !isOnline ? (
-          <>
-            <WifiOff className="w-3 h-3 text-orange-500" />
-            <span>Offline (will sync when back online)</span>
-          </>
-        ) : (
-          <>
-            <CheckCircle2 className="w-3 h-3 text-green-500" />
-            <span>Synced</span>
-          </>
-        )}
-      </div>
     </div>
   )
 }
