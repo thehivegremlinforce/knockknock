@@ -37,6 +37,7 @@ export default function AIPage() {
   const [savingDueDate, setSavingDueDate] = useState(false)
 
   const [generating, setGenerating] = useState(false)
+  const [justGenerated, setJustGenerated] = useState(false)
   const [insights, setInsights] = useState<AIInsights | null>(null)
   const [dailyTypical, setDailyTypical] = useState<DailyTypical | null>(null)
   const [loadingTypical, setLoadingTypical] = useState(false)
@@ -177,6 +178,7 @@ export default function AIPage() {
     }
 
     setGenerating(true)
+    setJustGenerated(false)
     try {
       const res = await fetch('/api/ai/insights', {
         method: 'POST',
@@ -196,6 +198,7 @@ export default function AIPage() {
 
       setInsights(body as AIInsights)
       setDueDateSaved(true)
+      setJustGenerated(true)
     } catch (e) {
       toast({
         title: 'AI generation failed',
@@ -323,7 +326,16 @@ export default function AIPage() {
                   </Button>
                 )}
                 <Button onClick={generateInsights} disabled={generating || !dueDate}>
-                  {generating ? 'Generating…' : 'Generate insights'}
+                  {generating ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Generating
+                    </>
+                  ) : justGenerated ? (
+                    'Insights Generated ↓'
+                  ) : (
+                    'Generate insights'
+                  )}
                 </Button>
               </div>
 
