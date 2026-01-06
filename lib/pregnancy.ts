@@ -94,14 +94,15 @@ function clampInt(n: number, min: number, max: number): number {
 export function getBabyFruitSize(week: number): { emoji: string; name: string } | null {
   // Standard pregnancy fruit/vegetable size comparisons
   const fruitMap: Record<number, { emoji: string; name: string }> = {
-    4: { emoji: '🫘', name: 'Poppy Seed' },
-    5: { emoji: '🌱', name: 'Sesame Seed' },
+    // Tiny seeds don't have perfect emoji matches; use simple seed-like dots/sprout.
+    4: { emoji: '⚫️', name: 'Poppy Seed' },
+    5: { emoji: '⚪️', name: 'Sesame Seed' },
     6: { emoji: '🫛', name: 'Sweet Pea' },
     7: { emoji: '🫐', name: 'Blueberry' },
-    8: { emoji: '🍓', name: 'Raspberry' },
+    8: { emoji: '🫐', name: 'Raspberry' }, // closest available berry emoji
     9: { emoji: '🍒', name: 'Cherry' },
     10: { emoji: '🍓', name: 'Strawberry' },
-    11: { emoji: '🍏', name: 'Lime' },
+    11: { emoji: '🟢', name: 'Lime' }, // no lime emoji; use green dot
     12: { emoji: '🍋', name: 'Lemon' },
     13: { emoji: '🍑', name: 'Peach' },
     14: { emoji: '🍊', name: 'Orange' },
@@ -111,22 +112,22 @@ export function getBabyFruitSize(week: number): { emoji: string; name: string } 
     18: { emoji: '🥒', name: 'Cucumber' },
     19: { emoji: '🍌', name: 'Banana' },
     20: { emoji: '🥭', name: 'Mango' },
-    21: { emoji: '🍎', name: 'Pomegranate' },
+    21: { emoji: '🍇', name: 'Grapes' },
     22: { emoji: '🥥', name: 'Coconut' },
     23: { emoji: '🍆', name: 'Eggplant' },
     24: { emoji: '🌽', name: 'Corn' },
-    25: { emoji: '🥬', name: 'Cauliflower' },
+    25: { emoji: '🥦', name: 'Cauliflower' }, // closest available crucifer emoji
     26: { emoji: '🥬', name: 'Lettuce' },
     27: { emoji: '🥬', name: 'Cabbage' },
     28: { emoji: '🍍', name: 'Pineapple' },
-    29: { emoji: '🎃', name: 'Butternut Squash' },
-    30: { emoji: '🥒', name: 'Zucchini' },
+    29: { emoji: '🎃', name: 'Butternut Squash' }, // closest available squash emoji
+    30: { emoji: '🥒', name: 'Zucchini' }, // closest available
     31: { emoji: '🥥', name: 'Coconut' },
-    32: { emoji: '🎃', name: 'Papaya' },
+    32: { emoji: '🥭', name: 'Papaya' }, // closest available tropical fruit emoji
     33: { emoji: '🍍', name: 'Pineapple' },
     34: { emoji: '🍈', name: 'Cantaloupe' },
-    35: { emoji: '🍈', name: 'Honeydew' },
-    36: { emoji: '🎃', name: 'Papaya' },
+    35: { emoji: '🍈', name: 'Honeydew' }, // no separate honeydew emoji
+    36: { emoji: '🥭', name: 'Papaya' },
     37: { emoji: '🎃', name: 'Pumpkin' },
     38: { emoji: '🍉', name: 'Watermelon' },
     39: { emoji: '🍉', name: 'Watermelon' },
