@@ -91,14 +91,37 @@ export async function GET() {
     const rhythm = buildRhythmBins(kickList as any, 14, 60, now, timeZone)
     const peakWindow = getMostActiveTimeWindowTZ(kickList as any, 14, timeZone, now)
 
+    // Calculate today + recent daily counts (timezone-aware)
+    const todayKey = getZonedDayKey(now, timeZone)
+    const yesterday = new Date(now)
+    yesterday.setDate(yesterday.getDate() - 1)
+    const yesterdayKey = getZonedDayKey(yesterday, timeZone)
+    const dayBefore = new Date(now)
+    dayBefore.setDate(dayBefore.getDate() - 2)
+    const dayBeforeKey = getZonedDayKey(dayBefore, timeZone)
+
+    const dailyCounts = new Map<string, number>()
+    kickList.forEach((k) => {
+      const key = getZonedDayKey(new Date(k.occurred_at), timeZone)
+      dailyCounts.set(key, (dailyCounts.get(key) || 0) + 1)
+    })
+
+    const todayCount = dailyCounts.get(todayKey) || 0
+    const yesterdayCount = dailyCounts.get(yesterdayKey) || 0
+    const dayBeforeCount = dailyCounts.get(dayBeforeKey) || 0
+
     const baseline = getTypicalNowCopy(pregnancyWeek)
 
     const prompt = [
-      `Write a short, reassuring “What’s typical right now” context for ${pregnancyLabel}.`,
+      `Write a short, reassuring "What's typical right now" context for ${pregnancyLabel}.`,
       `It must be informational only (no medical advice, no prescriptive language).`,
       `Make it feel fresh for today using the user's data context, but never alarming.`,
+      `Weave in today's activity naturally if it's noteworthy (high, low, or steady).`,
       ``,
       `USER DATA CONTEXT:`,
+      `- kicksToday: ${todayCount}`,
+      `- kicksYesterday: ${yesterdayCount}`,
+      `- kicksDayBefore: ${dayBeforeCount}`,
       `- daysWindow: ${rhythm.daysWindow}`,
       `- kicksUsed: ${rhythm.kicksUsed}`,
       `- daysWithData: ${rhythm.daysWithData}`,
