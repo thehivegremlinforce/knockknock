@@ -112,8 +112,6 @@ export default function SettingsPage() {
         return
       }
 
-      console.log('Saving dates:', { due_date: dueDate, planned_birth_date: plannedBirthDate })
-
       const { error } = await supabase
         .from('profiles')
         .upsert(

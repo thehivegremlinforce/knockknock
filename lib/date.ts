@@ -53,9 +53,14 @@ export function diffDaysFromToday(dateISO: string, now: Date = new Date()): numb
   const [y, m, d] = dateISO.split('-').map(Number)
   if (!y || !m || !d) return 0
 
-  const targetUTC = Date.UTC(y, m - 1, d)
-  const todayUTC = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-  return Math.round((targetUTC - todayUTC) / (24 * 60 * 60 * 1000))
+  // Use local dates at midnight to avoid timezone issues
+  const target = new Date(y, m - 1, d)
+  target.setHours(0, 0, 0, 0)
+  
+  const today = new Date(now)
+  today.setHours(0, 0, 0, 0)
+  
+  return Math.round((target.getTime() - today.getTime()) / (24 * 60 * 60 * 1000))
 }
 
 export function formatDate(date: Date | string): string {

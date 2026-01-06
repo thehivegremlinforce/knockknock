@@ -46,7 +46,6 @@ export default function HomePage() {
       }
 
       const pbd = (data as any)?.planned_birth_date
-      console.log('Loaded planned_birth_date from DB:', pbd)
       if (typeof pbd === 'string') {
         setPlannedBirthDate(pbd)
       }
@@ -322,7 +321,6 @@ export default function HomePage() {
   const birthCountdownLabel = (() => {
     if (!plannedBirthDate) return null
     const diff = diffDaysFromToday(plannedBirthDate)
-    console.log('Planned birth date:', plannedBirthDate, 'Days diff:', diff)
     if (diff > 0) return `👶 ${diff} days till baby is here`
     if (diff === 0) return '👶 Baby is here'
     return `🍼 ${Math.abs(diff)} days since baby arrived`
