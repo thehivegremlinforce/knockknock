@@ -11,6 +11,7 @@ import { predictNextKick } from '@/lib/prediction'
 import { getTodayKicks } from '@/lib/analytics'
 import { useToast } from '@/components/ui/use-toast'
 import type { Kick, PredictionResult } from '@/lib/types'
+import { diffDaysFromToday } from '@/lib/date'
 import { Loader2, WifiOff, CheckCircle2 } from 'lucide-react'
 
 export default function HomePage() {
@@ -21,6 +22,7 @@ export default function HomePage() {
   const [syncing, setSyncing] = useState(false)
   const [isOnline, setIsOnline] = useState(true)
   const [activityState, setActivityState] = useState<'resting' | 'standard' | 'active'>('resting')
+  const [plannedBirthDate, setPlannedBirthDate] = useState<string | null>(null)
   const { toast } = useToast()
   const supabase = createClient()
   const offlineQueue = getOfflineQueue()
@@ -32,7 +34,7 @@ export default function HomePage() {
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('default_activity_state')
+        .select('default_activity_state,planned_birth_date')
         .eq('id', user.id)
         .maybeSingle()
 
@@ -41,6 +43,11 @@ export default function HomePage() {
       const saved = data?.default_activity_state
       if (saved === 'resting' || saved === 'standard' || saved === 'active') {
         setActivityState(saved)
+      }
+
+      const pbd = (data as any)?.planned_birth_date
+      if (typeof pbd === 'string') {
+        setPlannedBirthDate(pbd)
       }
     } catch {
       // ignore
@@ -289,6 +296,14 @@ export default function HomePage() {
     )
   }
 
+  const birthCountdownLabel = (() => {
+    if (!plannedBirthDate) return null
+    const diff = diffDaysFromToday(plannedBirthDate)
+    if (diff > 0) return `${diff} days till baby is here`
+    if (diff === 0) return 'Baby is here'
+    return `${Math.abs(diff)} days since baby arrived`
+  })()
+
   return (
     <div className="container max-w-2xl mx-auto px-4 py-8 space-y-8">
       {/* Sync status indicator */}
@@ -298,6 +313,11 @@ export default function HomePage() {
           <div className="px-3 py-1 rounded-full bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] text-sm font-semibold ring-1 ring-[hsl(var(--brand-accent)/0.30)]">
             {todayCount} {todayCount === 1 ? 'kick' : 'kicks'} today
           </div>
+          {birthCountdownLabel && (
+            <div className="px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-semibold ring-1 ring-primary/20">
+              {birthCountdownLabel}
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-2 text-sm">
           {syncing ? (

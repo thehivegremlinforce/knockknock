@@ -18,6 +18,7 @@ export default function SettingsPage() {
   const [email, setEmail] = useState<string>('')
   const [loading, setLoading] = useState(false)
   const [dueDate, setDueDate] = useState<string>('')
+  const [plannedBirthDate, setPlannedBirthDate] = useState<string>('')
   const [savingDueDate, setSavingDueDate] = useState(false)
   const [palette, setPalette] = useState<ThemePaletteId>('sage')
   const [savingPalette, setSavingPalette] = useState(false)
@@ -34,12 +35,15 @@ export default function SettingsPage() {
 
         const { data: profile, error } = await supabase
           .from('profiles')
-          .select('due_date,theme_palette')
+          .select('due_date,planned_birth_date,theme_palette')
           .eq('id', user.id)
           .maybeSingle()
 
         if (!error && profile?.due_date) {
           setDueDate(profile.due_date)
+        }
+        if (!error && (profile as any)?.planned_birth_date) {
+          setPlannedBirthDate((profile as any).planned_birth_date)
         }
 
         const stored = readStoredPalette()
@@ -116,6 +120,7 @@ export default function SettingsPage() {
             email: user.email,
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             due_date: dueDate || null,
+            planned_birth_date: plannedBirthDate || null,
           },
           { onConflict: 'id' }
         )
@@ -131,7 +136,7 @@ export default function SettingsPage() {
 
       toast({
         title: 'Saved',
-        description: 'Due date updated.',
+        description: 'Dates updated.',
       })
     } finally {
       setSavingDueDate(false)
@@ -280,15 +285,29 @@ export default function SettingsPage() {
             <p className="text-xs text-muted-foreground">
               Used to calculate pregnancy week for the AI insights tab.
             </p>
-            <Button
-              onClick={handleSaveDueDate}
-              variant="outline"
-              disabled={savingDueDate}
-              className="w-full"
-            >
-              {savingDueDate ? 'Saving…' : 'Save due date'}
-            </Button>
           </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="plannedBirthDate">Planned birth date (C-section)</Label>
+            <Input
+              id="plannedBirthDate"
+              type="date"
+              value={plannedBirthDate}
+              onChange={(e) => setPlannedBirthDate(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Used for the “days till baby is here” countdown on the home screen.
+            </p>
+          </div>
+
+          <Button
+            onClick={handleSaveDueDate}
+            variant="outline"
+            disabled={savingDueDate}
+            className="w-full"
+          >
+            {savingDueDate ? 'Saving…' : 'Save dates'}
+          </Button>
 
           <Button
             onClick={handleLogout}

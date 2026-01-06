@@ -47,6 +47,17 @@ export function formatTime(date: Date | string): string {
   return format(d, 'h:mm a')
 }
 
+// Date-only diff to avoid timezone/DST off-by-one issues.
+// Accepts YYYY-MM-DD and returns whole-day difference (target - today).
+export function diffDaysFromToday(dateISO: string, now: Date = new Date()): number {
+  const [y, m, d] = dateISO.split('-').map(Number)
+  if (!y || !m || !d) return 0
+
+  const targetUTC = Date.UTC(y, m - 1, d)
+  const todayUTC = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  return Math.round((targetUTC - todayUTC) / (24 * 60 * 60 * 1000))
+}
+
 export function formatDate(date: Date | string): string {
   const d = typeof date === 'string' ? parseISO(date) : date
   return format(d, 'MMM d, yyyy')

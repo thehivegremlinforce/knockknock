@@ -14,6 +14,7 @@ export interface Profile {
   email: string
   timezone: string
   due_date?: string | null // YYYY-MM-DD
+  planned_birth_date?: string | null // YYYY-MM-DD (scheduled birth/C-section date)
   default_activity_state?: 'resting' | 'standard' | 'active' | null
   theme_palette?: 'sage' | 'classic' | 'rose' | 'lavender' | 'peach' | 'baby' | 'custom' | null
   created_at: string

@@ -11,6 +11,7 @@ create table if not exists profiles (
   email text not null,
   timezone text default 'UTC',
   due_date date,
+  planned_birth_date date,
   default_activity_state text default 'resting',
   theme_palette text default 'sage',
   created_at timestamptz default now()
@@ -19,6 +20,7 @@ create table if not exists profiles (
 -- Ensure new columns exist on existing projects
 alter table profiles add column if not exists default_activity_state text default 'resting';
 alter table profiles add column if not exists theme_palette text default 'sage';
+alter table profiles add column if not exists planned_birth_date date;
 do $$
 begin
   alter table profiles
