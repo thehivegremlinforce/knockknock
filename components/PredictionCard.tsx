@@ -16,7 +16,7 @@ export function PredictionCard({ prediction }: PredictionCardProps) {
   // Confidence colors
   const confidenceColors = {
     'high': 'text-green-600 dark:text-green-400',
-    'medium': 'text-yellow-600 dark:text-yellow-400',
+    'medium': 'text-pink-600 dark:text-pink-400',
     'low': 'text-orange-600 dark:text-orange-400',
     'insufficient-data': 'text-muted-foreground',
   }

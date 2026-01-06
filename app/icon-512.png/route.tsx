@@ -12,7 +12,7 @@ export async function GET() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#3b82f6',
+          background: '#10B981',
           borderRadius: 128,
           fontSize: 320,
           lineHeight: 1,
