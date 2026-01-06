@@ -313,17 +313,12 @@ export default function HomePage() {
           <div className="px-3 py-1 rounded-full bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] text-sm font-semibold ring-1 ring-[hsl(var(--brand-accent)/0.30)]">
             {todayCount} {todayCount === 1 ? 'kick' : 'kicks'} today
           </div>
-          {birthCountdownLabel && (
-            <div className="px-4 py-1.5 rounded-full bg-[hsl(var(--brand-accent))] text-[hsl(var(--brand-accent-foreground))] text-sm font-bold ring-2 ring-[hsl(var(--brand-accent)/0.40)] shadow-sm animate-pulse">
-              {birthCountdownLabel}
-            </div>
-          )}
         </div>
       </div>
 
       {/* Prediction card */}
       {prediction && (
-        <PredictionCard prediction={prediction} />
+        <PredictionCard prediction={prediction} subPanelLabel={birthCountdownLabel} />
       )}
 
       {/* Huge kick button */}
