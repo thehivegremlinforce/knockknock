@@ -8,13 +8,56 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import type { Kick } from '@/lib/types'
 import { format, parseISO, startOfMonth, endOfMonth, getDayKey } from '@/lib/date'
-import { buildRhythmBins, getSuggestedCheckinWindow, groupKicksIntoSessions } from '@/lib/analytics'
+import { buildRhythmBins, getSuggestedCheckinWindow } from '@/lib/analytics'
 import { Loader2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+type MonthKick = Pick<Kick, 'id' | 'occurred_at' | 'is_manual'>
+type StatKick = Pick<Kick, 'occurred_at'>
+type SessionLite = { startTime: Date; endTime: Date; duration: number; kickCount: number }
+
+function groupIntoSessionsLite(kicks: MonthKick[], maxGapMinutes: number = 30): SessionLite[] {
+  if (kicks.length === 0) return []
+  const sorted = [...kicks].sort((a, b) => new Date(a.occurred_at).getTime() - new Date(b.occurred_at).getTime())
+
+  const sessions: SessionLite[] = []
+  let start = new Date(sorted[0].occurred_at)
+  let end = start
+  let count = 1
+
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = new Date(sorted[i - 1].occurred_at)
+    const cur = new Date(sorted[i].occurred_at)
+    const gapMin = (cur.getTime() - prev.getTime()) / (1000 * 60)
+    if (gapMin <= maxGapMinutes) {
+      end = cur
+      count += 1
+    } else {
+      sessions.push({
+        startTime: start,
+        endTime: end,
+        kickCount: count,
+        duration: Math.max(0, Math.round((end.getTime() - start.getTime()) / (1000 * 60))),
+      })
+      start = cur
+      end = cur
+      count = 1
+    }
+  }
+
+  sessions.push({
+    startTime: start,
+    endTime: end,
+    kickCount: count,
+    duration: Math.max(0, Math.round((end.getTime() - start.getTime()) / (1000 * 60))),
+  })
+
+  return sessions.reverse()
+}
+
 export default function CalendarPage() {
-  const [kicks, setKicks] = useState<Kick[]>([])
-  const [allKicks, setAllKicks] = useState<Kick[]>([]) // For stats calculation
+  const [kicks, setKicks] = useState<MonthKick[]>([])
+  const [allKicks, setAllKicks] = useState<StatKick[]>([]) // For stats calculation
   const [selectedDate, setSelectedDate] = useState<Date | undefined>()
   const [selectedMonth, setSelectedMonth] = useState(new Date())
   const [monthLoading, setMonthLoading] = useState(true)
@@ -43,7 +86,7 @@ export default function CalendarPage() {
         return
       }
 
-      setKicks(data || [])
+      setKicks((data as MonthKick[]) || [])
 
       // Build daily counts
       const counts = new Map<string, number>()
@@ -81,7 +124,7 @@ export default function CalendarPage() {
         return
       }
 
-      setAllKicks(data || [])
+      setAllKicks((data as StatKick[]) || [])
     } catch (error) {
       console.error('Error loading all kicks:', error)
     } finally {
@@ -146,9 +189,9 @@ export default function CalendarPage() {
     ? kicks.filter(kick => getDayKey(kick.occurred_at) === getDayKey(selectedDate))
     : []
 
-  const sessions = selectedDate ? groupKicksIntoSessions(selectedDayKicks) : []
+  const sessions = selectedDate ? groupIntoSessionsLite(selectedDayKicks) : []
 
-  const miniRhythm = allKicks.length > 0 ? buildRhythmBins(allKicks, 7, 60) : null
+  const miniRhythm = allKicks.length > 0 ? buildRhythmBins(allKicks as any, 7, 60) : null
   const miniWindow = miniRhythm ? getSuggestedCheckinWindow(miniRhythm) : null
 
   // Days with kicks for dot indicator
