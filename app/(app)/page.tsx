@@ -299,9 +299,9 @@ export default function HomePage() {
   const birthCountdownLabel = (() => {
     if (!plannedBirthDate) return null
     const diff = diffDaysFromToday(plannedBirthDate)
-    if (diff > 0) return `${diff} days till baby is here`
-    if (diff === 0) return 'Baby is here'
-    return `${Math.abs(diff)} days since baby arrived`
+    if (diff > 0) return `👶 ${diff} days till baby is here`
+    if (diff === 0) return '👶 Baby is here'
+    return `🍼 ${Math.abs(diff)} days since baby arrived`
   })()
 
   return (
@@ -314,7 +314,7 @@ export default function HomePage() {
             {todayCount} {todayCount === 1 ? 'kick' : 'kicks'} today
           </div>
           {birthCountdownLabel && (
-            <div className="px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-semibold ring-1 ring-primary/20 animate-pulse">
+            <div className="px-4 py-1.5 rounded-full bg-[hsl(var(--brand-accent))] text-[hsl(var(--brand-accent-foreground))] text-sm font-bold ring-2 ring-[hsl(var(--brand-accent)/0.40)] shadow-sm animate-pulse">
               {birthCountdownLabel}
             </div>
           )}
