@@ -8,9 +8,11 @@ import { cn } from '@/lib/utils'
 
 interface PredictionCardProps {
   prediction: PredictionResult
+  todayCount?: number
+  birthCountdownLabel?: string | null
 }
 
-export function PredictionCard({ prediction }: PredictionCardProps) {
+export function PredictionCard({ prediction, todayCount, birthCountdownLabel }: PredictionCardProps) {
   const { nextKickTime, confidence, probabilityNext30Min, probabilityNext60Min, topPeakHours } = prediction
 
   // Confidence colors
@@ -111,6 +113,22 @@ export function PredictionCard({ prediction }: PredictionCardProps) {
                 .join(', ')}
             </span>
                 </div>
+        )}
+
+        {/* Stats bubbles - kicks today + countdown */}
+        {(todayCount !== undefined || birthCountdownLabel) && (
+          <div className="pt-3 border-t border-border/50 flex gap-3 flex-wrap">
+            {todayCount !== undefined && (
+              <div className="flex-1 min-w-[150px] px-3 py-2 rounded-lg bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] text-sm font-semibold ring-1 ring-[hsl(var(--brand-accent)/0.30)]">
+                {todayCount} {todayCount === 1 ? 'kick' : 'kicks'} today
+              </div>
+            )}
+            {birthCountdownLabel && (
+              <div className="flex-1 min-w-[150px] px-3 py-2 rounded-lg bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] text-sm font-semibold ring-1 ring-[hsl(var(--brand-accent)/0.30)] animate-pulse">
+                {birthCountdownLabel}
+              </div>
+            )}
+          </div>
         )}
       </CardContent>
     </Card>

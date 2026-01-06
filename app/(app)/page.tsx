@@ -353,21 +353,13 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Stats bubbles - kicks today + countdown */}
-      <div className="flex gap-3 flex-wrap">
-        <div className="flex-1 min-w-[200px] px-4 py-3 rounded-lg bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] text-sm font-semibold ring-1 ring-[hsl(var(--brand-accent)/0.30)]">
-          {todayCount} {todayCount === 1 ? 'kick' : 'kicks'} today
-        </div>
-        {birthCountdownLabel && (
-          <div className="flex-1 min-w-[200px] px-4 py-3 rounded-lg bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] text-sm font-semibold ring-1 ring-[hsl(var(--brand-accent)/0.30)] animate-pulse">
-            {birthCountdownLabel}
-          </div>
-        )}
-      </div>
-
       {/* Prediction card */}
       {prediction && (
-        <PredictionCard prediction={prediction} />
+        <PredictionCard 
+          prediction={prediction} 
+          todayCount={todayCount}
+          birthCountdownLabel={birthCountdownLabel}
+        />
       )}
 
       {/* Huge kick button */}
