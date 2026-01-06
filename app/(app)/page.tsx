@@ -12,6 +12,7 @@ import { getTodayKicks } from '@/lib/analytics'
 import { useToast } from '@/components/ui/use-toast'
 import type { Kick, PredictionResult } from '@/lib/types'
 import { diffDaysFromToday } from '@/lib/date'
+import { calculatePregnancyWeekFromDueDate, getBabyFruitSize } from '@/lib/pregnancy'
 import { Loader2, WifiOff, CheckCircle2 } from 'lucide-react'
 
 export default function HomePage() {
@@ -23,6 +24,7 @@ export default function HomePage() {
   const [isOnline, setIsOnline] = useState(true)
   const [activityState, setActivityState] = useState<'resting' | 'standard' | 'active'>('resting')
   const [plannedBirthDate, setPlannedBirthDate] = useState<string | null>(null)
+  const [dueDate, setDueDate] = useState<string | null>(null)
   const { toast } = useToast()
   const supabase = createClient()
   const offlineQueue = getOfflineQueue()
@@ -34,7 +36,7 @@ export default function HomePage() {
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('default_activity_state,planned_birth_date')
+        .select('default_activity_state,planned_birth_date,due_date')
         .eq('id', user.id)
         .maybeSingle()
 
@@ -48,6 +50,11 @@ export default function HomePage() {
       const pbd = (data as any)?.planned_birth_date
       if (typeof pbd === 'string') {
         setPlannedBirthDate(pbd)
+      }
+
+      const dd = data?.due_date
+      if (typeof dd === 'string') {
+        setDueDate(dd)
       }
     } catch {
       // ignore
@@ -326,11 +333,25 @@ export default function HomePage() {
     return `🍼 ${Math.abs(diff)} days since baby arrived`
   })()
 
+  // Calculate baby fruit size
+  const babyFruit = (() => {
+    if (!dueDate) return null
+    const week = calculatePregnancyWeekFromDueDate(dueDate)
+    return getBabyFruitSize(week)
+  })()
+
   return (
     <div className="container max-w-2xl mx-auto px-4 py-8 space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Knock Knock</h1>
+        <h1 className="text-2xl font-bold flex items-center gap-2">
+          Knock Knock 
+          {babyFruit && (
+            <span className="text-primary">
+              {babyFruit.emoji} {babyFruit.name}
+            </span>
+          )}
+        </h1>
         
         {/* Sync status */}
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
