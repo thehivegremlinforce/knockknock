@@ -344,15 +344,14 @@ export default function HomePage() {
     <div className="container max-w-2xl mx-auto px-4 py-8 space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">
-          {babyFruit ? (
-            <>
-              Hello <span className="text-primary">{babyFruit.name}</span> baby
-            </>
-          ) : (
-            'Knock Knock'
+        <div className="flex flex-col">
+          <h1 className="text-2xl font-bold">Knock Knock</h1>
+          {babyFruit && (
+            <p className="text-lg text-primary font-semibold">
+              Hello {babyFruit.name} baby
+            </p>
           )}
-        </h1>
+        </div>
         
         {/* Sync status */}
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
