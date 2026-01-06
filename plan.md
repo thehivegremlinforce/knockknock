@@ -102,6 +102,14 @@ To refresh the “What’s typical right now” section daily (with gentle perso
 
 If the table isn’t present, the app still shows the static week-based copy and will skip caching.
 
+### Theme palettes (user selectable)
+
+Users can choose a maternal color palette in Settings. The selection is applied via an `html[data-palette]` attribute and stored in:
+- `profiles.theme_palette` (syncs across devices)
+- localStorage key `kk_theme_palette` (instant load on refresh)
+
+**DB change**: run `db/schema.sql` to add `profiles.theme_palette` (idempotent).
+
 ### Common gotchas
 
 - If “nothing saves” and Supabase shows **0 tables**, the schema wasn’t run.

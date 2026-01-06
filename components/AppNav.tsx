@@ -33,9 +33,9 @@ export function AppNav() {
                 isAI
                   ? cn(
                       isActive
-                        ? 'bg-pink-300 text-black'
-                        : 'bg-pink-300/15 text-pink-300 hover:bg-pink-300/20',
-                      'ring-1 ring-pink-300/30'
+                        ? 'bg-[hsl(var(--brand-accent))] text-[hsl(var(--brand-accent-foreground))]'
+                        : 'bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] hover:bg-[hsl(var(--brand-accent)/0.20)]',
+                      'ring-1 ring-[hsl(var(--brand-accent)/0.30)]'
                     )
                   : isActive
                     ? 'text-primary bg-primary/10'

@@ -15,6 +15,7 @@ export interface Profile {
   timezone: string
   due_date?: string | null // YYYY-MM-DD
   default_activity_state?: 'resting' | 'standard' | 'active' | null
+  theme_palette?: 'sage' | 'classic' | 'rose' | 'lavender' | 'peach' | 'baby' | 'custom' | null
   created_at: string
 }
 

@@ -12,16 +12,26 @@ create table if not exists profiles (
   timezone text default 'UTC',
   due_date date,
   default_activity_state text default 'resting',
+  theme_palette text default 'sage',
   created_at timestamptz default now()
 );
 
 -- Ensure new columns exist on existing projects
 alter table profiles add column if not exists default_activity_state text default 'resting';
+alter table profiles add column if not exists theme_palette text default 'sage';
 do $$
 begin
   alter table profiles
     add constraint profiles_default_activity_state_check
     check (default_activity_state in ('resting','standard','active'));
+exception when duplicate_object then null;
+end $$;
+
+do $$
+begin
+  alter table profiles
+    add constraint profiles_theme_palette_check
+    check (theme_palette in ('sage','classic','rose','lavender','peach','baby','custom'));
 exception when duplicate_object then null;
 end $$;
 

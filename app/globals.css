@@ -10,9 +10,11 @@
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    /* Option D (Sage + Blush) */
+    /* Palette-driven */
     --primary: 160 84% 39%;
     --primary-foreground: 210 40% 98%;
+    --brand-accent: 330 87% 83%; /* blush */
+    --brand-accent-foreground: 222.2 84% 4.9%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
@@ -27,6 +29,48 @@
     --radius: 0.5rem;
   }
 
+  :root[data-palette='classic'] {
+    --primary: 221.2 83.2% 53.3%; /* blue */
+    --ring: 221.2 83.2% 53.3%;
+    --brand-accent: 45 93% 58%; /* warm yellow */
+    --brand-accent-foreground: 222.2 84% 4.9%;
+  }
+
+  :root[data-palette='rose'] {
+    --primary: 330 81% 60%; /* rose */
+    --ring: 330 81% 60%;
+    --brand-accent: 25 95% 75%; /* peach */
+    --brand-accent-foreground: 222.2 84% 4.9%;
+  }
+
+  :root[data-palette='lavender'] {
+    --primary: 252 94% 75%; /* lavender */
+    --ring: 252 94% 75%;
+    --brand-accent: 212 96% 78%; /* periwinkle */
+    --brand-accent-foreground: 222.2 84% 4.9%;
+  }
+
+  :root[data-palette='peach'] {
+    --primary: 352 94% 69%; /* coral */
+    --ring: 352 94% 69%;
+    --brand-accent: 25 95% 75%; /* apricot */
+    --brand-accent-foreground: 222.2 84% 4.9%;
+  }
+
+  :root[data-palette='sage'] {
+    --primary: 160 84% 39%; /* sage */
+    --ring: 160 84% 39%;
+    --brand-accent: 330 87% 83%; /* blush */
+    --brand-accent-foreground: 222.2 84% 4.9%;
+  }
+
+  :root[data-palette='baby'] {
+    --primary: 214 95% 64%; /* baby blue */
+    --ring: 214 95% 64%;
+    --brand-accent: 330 87% 83%; /* soft pink */
+    --brand-accent-foreground: 222.2 84% 4.9%;
+  }
+
   .dark {
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
@@ -34,7 +78,7 @@
     --card-foreground: 210 40% 98%;
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
-    /* Option D (Sage + Blush) */
+    /* Palette-driven */
     --primary: 160 70% 45%;
     --primary-foreground: 222.2 47.4% 11.2%;
     --secondary: 217.2 32.6% 17.5%;
@@ -48,6 +92,50 @@
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
     --ring: 160 70% 45%;
+    --brand-accent: 330 70% 70%;
+    --brand-accent-foreground: 222.2 84% 4.9%;
+  }
+
+  .dark[data-palette='classic'] {
+    --primary: 217.2 91.2% 59.8%;
+    --ring: 217.2 91.2% 59.8%;
+    --brand-accent: 45 93% 58%;
+    --brand-accent-foreground: 222.2 84% 4.9%;
+  }
+
+  .dark[data-palette='rose'] {
+    --primary: 330 81% 65%;
+    --ring: 330 81% 65%;
+    --brand-accent: 25 95% 75%;
+    --brand-accent-foreground: 222.2 84% 4.9%;
+  }
+
+  .dark[data-palette='lavender'] {
+    --primary: 252 94% 78%;
+    --ring: 252 94% 78%;
+    --brand-accent: 212 96% 78%;
+    --brand-accent-foreground: 222.2 84% 4.9%;
+  }
+
+  .dark[data-palette='peach'] {
+    --primary: 352 94% 72%;
+    --ring: 352 94% 72%;
+    --brand-accent: 25 95% 75%;
+    --brand-accent-foreground: 222.2 84% 4.9%;
+  }
+
+  .dark[data-palette='sage'] {
+    --primary: 160 70% 45%;
+    --ring: 160 70% 45%;
+    --brand-accent: 330 70% 70%;
+    --brand-accent-foreground: 222.2 84% 4.9%;
+  }
+
+  .dark[data-palette='baby'] {
+    --primary: 214 95% 70%;
+    --ring: 214 95% 70%;
+    --brand-accent: 330 70% 70%;
+    --brand-accent-foreground: 222.2 84% 4.9%;
   }
 }
 

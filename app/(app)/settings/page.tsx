@@ -12,12 +12,15 @@ import { useTheme } from 'next-themes'
 import { LogOut, Moon, Sun, Download, Trash2 } from 'lucide-react'
 import type { Kick } from '@/lib/types'
 import { format } from '@/lib/date'
+import { applyThemePalette, PALETTES, readStoredPalette, storePalette, type ThemePaletteId } from '@/lib/palette'
 
 export default function SettingsPage() {
   const [email, setEmail] = useState<string>('')
   const [loading, setLoading] = useState(false)
   const [dueDate, setDueDate] = useState<string>('')
   const [savingDueDate, setSavingDueDate] = useState(false)
+  const [palette, setPalette] = useState<ThemePaletteId>('sage')
+  const [savingPalette, setSavingPalette] = useState(false)
   const router = useRouter()
   const { toast } = useToast()
   const { theme, setTheme } = useTheme()
@@ -31,18 +34,65 @@ export default function SettingsPage() {
 
         const { data: profile, error } = await supabase
           .from('profiles')
-          .select('due_date')
+          .select('due_date,theme_palette')
           .eq('id', user.id)
           .maybeSingle()
 
         if (!error && profile?.due_date) {
           setDueDate(profile.due_date)
         }
+
+        const stored = readStoredPalette()
+        const dbPalette = (profile as any)?.theme_palette as ThemePaletteId | null | undefined
+        const initial = stored || dbPalette || 'sage'
+        setPalette(initial)
+        applyThemePalette(initial)
       }
     }
     loadUser()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  async function handleSelectPalette(next: ThemePaletteId) {
+    setPalette(next)
+    applyThemePalette(next)
+    storePalette(next)
+
+    setSavingPalette(true)
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+      if (!user.email) return
+
+      const { error } = await supabase
+        .from('profiles')
+        .upsert(
+          {
+            id: user.id,
+            email: user.email,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            theme_palette: next,
+          } as any,
+          { onConflict: 'id' }
+        )
+
+      if (error) {
+        toast({
+          title: 'Could not save',
+          description: error.message,
+          variant: 'destructive',
+        })
+        return
+      }
+    } finally {
+      setSavingPalette(false)
+    }
+
+    toast({
+      title: 'Updated',
+      description: 'Theme palette updated.',
+    })
+  }
 
   async function handleSaveDueDate() {
     setSavingDueDate(true)
@@ -258,7 +308,7 @@ export default function SettingsPage() {
           <CardTitle>Appearance</CardTitle>
           <CardDescription>Customize how the app looks</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-6">
           <div className="flex items-center justify-between">
             <div>
               <div className="font-medium">Theme</div>
@@ -282,6 +332,55 @@ export default function SettingsPage() {
                 <Moon className="w-4 h-4" />
               </Button>
             </div>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <div className="font-medium">Palette</div>
+              <div className="text-sm text-muted-foreground">
+                Pick a color style that feels right for you.
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {PALETTES.map((p) => {
+                const selected = palette === p.id
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handleSelectPalette(p.id)}
+                    className={
+                      'text-left rounded-lg border px-4 py-3 transition-colors hover:bg-accent ' +
+                      (selected ? 'border-primary ring-2 ring-primary/30' : 'border-border')
+                    }
+                    aria-pressed={selected}
+                    disabled={savingPalette}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="font-medium">{p.name}</div>
+                        <div className="text-xs text-muted-foreground mt-0.5">{p.description}</div>
+                      </div>
+                      <div className="flex gap-2">
+                        <span
+                          className="w-4 h-4 rounded-full ring-1 ring-border"
+                          style={{ backgroundColor: p.swatches.primary }}
+                        />
+                        <span
+                          className="w-4 h-4 rounded-full ring-1 ring-border"
+                          style={{ backgroundColor: p.swatches.accent }}
+                        />
+                      </div>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+
+            {savingPalette && (
+              <div className="text-xs text-muted-foreground">Saving palette…</div>
+            )}
           </div>
         </CardContent>
       </Card>
