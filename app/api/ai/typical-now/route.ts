@@ -48,7 +48,7 @@ export async function GET() {
     const pregnancyWeek = calculatePregnancyWeekFromDueDate(dueDate)
     const pregnancyLabel = getPregnancyLabel(pregnancyWeek)
 
-    // Try cache first (if table exists)
+    // Try cache first (if table exists and within 4 hours)
     try {
       const { data: cached } = await supabase
         .from('ai_daily_typical')
@@ -57,16 +57,21 @@ export async function GET() {
         .eq('day_key', dayKey)
         .maybeSingle()
 
-      if (cached?.headline && cached?.sentence && cached?.bullets) {
-        return NextResponse.json({
-          pregnancyWeek: cached.pregnancy_week,
-          pregnancyLabel,
-          headline: cached.headline,
-          bullets: cached.bullets,
-          sentence: cached.sentence,
-          cached: true,
-          generated_at: cached.created_at,
-        })
+      if (cached?.headline && cached?.sentence && cached?.bullets && cached.created_at) {
+        const cacheAge = Date.now() - new Date(cached.created_at).getTime()
+        const fourHoursMs = 4 * 60 * 60 * 1000
+
+        if (cacheAge < fourHoursMs) {
+          return NextResponse.json({
+            pregnancyWeek: cached.pregnancy_week,
+            pregnancyLabel,
+            headline: cached.headline,
+            bullets: cached.bullets,
+            sentence: cached.sentence,
+            cached: true,
+            generated_at: cached.created_at,
+          })
+        }
       }
     } catch {
       // ignore missing table; fall back to on-demand without caching
