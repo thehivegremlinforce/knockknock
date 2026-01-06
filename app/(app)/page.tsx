@@ -321,7 +321,7 @@ export default function HomePage() {
   const birthCountdownLabel = (() => {
     if (!plannedBirthDate) return null
     const diff = diffDaysFromToday(plannedBirthDate)
-    if (diff > 0) return `👶 ${diff} days till baby is here`
+    if (diff > 0) return `👶 ${diff} days till baby`
     if (diff === 0) return '👶 Baby is here'
     return `🍼 ${Math.abs(diff)} days since baby arrived`
   })()

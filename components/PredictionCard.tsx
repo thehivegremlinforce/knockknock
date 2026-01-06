@@ -124,7 +124,7 @@ export function PredictionCard({ prediction, todayCount, birthCountdownLabel }: 
               </div>
             )}
             {birthCountdownLabel && (
-              <div className="flex-1 min-w-[150px] px-3 py-2 rounded-lg bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] text-sm font-semibold ring-1 ring-[hsl(var(--brand-accent)/0.30)] animate-pulse">
+              <div className="flex-1 min-w-[150px] px-3 py-2 rounded-lg bg-primary/15 text-primary text-sm font-semibold ring-1 ring-primary/30 animate-pulse">
                 {birthCountdownLabel}
               </div>
             )}
