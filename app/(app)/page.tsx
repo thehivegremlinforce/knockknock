@@ -314,7 +314,7 @@ export default function HomePage() {
             {todayCount} {todayCount === 1 ? 'kick' : 'kicks'} today
           </div>
           {birthCountdownLabel && (
-            <div className="px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-semibold ring-1 ring-primary/20">
+            <div className="px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-semibold ring-1 ring-primary/20 animate-pulse">
               {birthCountdownLabel}
             </div>
           )}
