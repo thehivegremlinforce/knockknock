@@ -19,6 +19,12 @@ export function KickButton({ onKick, disabled = false, count }: KickButtonProps)
 
     setIsAnimating(true)
     setShowPlusOne(true)
+
+    // Best-effort haptic on supported browsers (Android generally; iOS may be limited)
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate([20, 30, 20])
+    }
+
     onKick()
 
     // Reset animations

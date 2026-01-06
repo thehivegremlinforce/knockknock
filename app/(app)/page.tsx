@@ -306,9 +306,9 @@ export default function HomePage() {
 
   return (
     <div className="container max-w-2xl mx-auto px-4 py-8 space-y-8">
-      {/* Sync status indicator */}
+      {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <h1 className="text-2xl font-bold">Knock Knock</h1>
           <div className="px-3 py-1 rounded-full bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] text-sm font-semibold ring-1 ring-[hsl(var(--brand-accent)/0.30)]">
             {todayCount} {todayCount === 1 ? 'kick' : 'kicks'} today
@@ -317,24 +317,6 @@ export default function HomePage() {
             <div className="px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-semibold ring-1 ring-primary/20 animate-pulse">
               {birthCountdownLabel}
             </div>
-          )}
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          {syncing ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span className="text-muted-foreground">Syncing...</span>
-            </>
-          ) : !isOnline ? (
-            <>
-              <WifiOff className="w-4 h-4 text-orange-500" />
-              <span className="text-muted-foreground">Offline</span>
-            </>
-          ) : (
-            <>
-              <CheckCircle2 className="w-4 h-4 text-green-500" />
-              <span className="text-muted-foreground">Synced</span>
-            </>
           )}
         </div>
       </div>
@@ -429,6 +411,26 @@ export default function HomePage() {
           </Card>
         </div>
       )}
+
+      {/* Sync status moved to bottom */}
+      <div className="pt-2 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+        {syncing ? (
+          <>
+            <Loader2 className="w-3 h-3 animate-spin" />
+            <span>Syncing…</span>
+          </>
+        ) : !isOnline ? (
+          <>
+            <WifiOff className="w-3 h-3 text-orange-500" />
+            <span>Offline (will sync when back online)</span>
+          </>
+        ) : (
+          <>
+            <CheckCircle2 className="w-3 h-3 text-green-500" />
+            <span>Synced</span>
+          </>
+        )}
+      </div>
     </div>
   )
 }
