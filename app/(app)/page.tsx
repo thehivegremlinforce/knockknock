@@ -344,12 +344,13 @@ export default function HomePage() {
     <div className="container max-w-2xl mx-auto px-4 py-8 space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          Knock Knock 
-          {babyFruit && (
-            <span className="text-primary">
-              {babyFruit.emoji} {babyFruit.name}
-            </span>
+        <h1 className="text-2xl font-bold">
+          {babyFruit ? (
+            <>
+              Hello <span className="text-primary">{babyFruit.name}</span> baby
+            </>
+          ) : (
+            'Knock Knock'
           )}
         </h1>
         

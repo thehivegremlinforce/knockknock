@@ -91,50 +91,50 @@ function clampInt(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(n)))
 }
 
-export function getBabyFruitSize(week: number): { emoji: string; name: string } | null {
+export function getBabyFruitSize(week: number): { name: string } | null {
   // Standard pregnancy fruit/vegetable size comparisons
-  const fruitMap: Record<number, { emoji: string; name: string }> = {
-    // Tiny seeds don't have perfect emoji matches; use simple seed-like dots/sprout.
-    4: { emoji: '⚫️', name: 'Poppy Seed' },
-    5: { emoji: '⚪️', name: 'Sesame Seed' },
-    6: { emoji: '🫛', name: 'Sweet Pea' },
-    7: { emoji: '🫐', name: 'Blueberry' },
-    8: { emoji: '🫐', name: 'Raspberry' }, // closest available berry emoji
-    9: { emoji: '🍒', name: 'Cherry' },
-    10: { emoji: '🍓', name: 'Strawberry' },
-    11: { emoji: '🟢', name: 'Lime' }, // no lime emoji; use green dot
-    12: { emoji: '🍋', name: 'Lemon' },
-    13: { emoji: '🍑', name: 'Peach' },
-    14: { emoji: '🍊', name: 'Orange' },
-    15: { emoji: '🍎', name: 'Apple' },
-    16: { emoji: '🥑', name: 'Avocado' },
-    17: { emoji: '🍐', name: 'Pear' },
-    18: { emoji: '🥒', name: 'Cucumber' },
-    19: { emoji: '🍌', name: 'Banana' },
-    20: { emoji: '🥭', name: 'Mango' },
-    21: { emoji: '🍇', name: 'Grapes' },
-    22: { emoji: '🥥', name: 'Coconut' },
-    23: { emoji: '🍆', name: 'Eggplant' },
-    24: { emoji: '🌽', name: 'Corn' },
-    25: { emoji: '🥦', name: 'Cauliflower' }, // closest available crucifer emoji
-    26: { emoji: '🥬', name: 'Lettuce' },
-    27: { emoji: '🥬', name: 'Cabbage' },
-    28: { emoji: '🍍', name: 'Pineapple' },
-    29: { emoji: '🎃', name: 'Butternut Squash' }, // closest available squash emoji
-    30: { emoji: '🥒', name: 'Zucchini' }, // closest available
-    31: { emoji: '🥥', name: 'Coconut' },
-    32: { emoji: '🥭', name: 'Papaya' }, // closest available tropical fruit emoji
-    33: { emoji: '🍍', name: 'Pineapple' },
-    34: { emoji: '🍈', name: 'Cantaloupe' },
-    35: { emoji: '🍈', name: 'Honeydew' }, // no separate honeydew emoji
-    36: { emoji: '🥭', name: 'Papaya' },
-    37: { emoji: '🎃', name: 'Pumpkin' },
-    38: { emoji: '🍉', name: 'Watermelon' },
-    39: { emoji: '🍉', name: 'Watermelon' },
-    40: { emoji: '🍉', name: 'Watermelon' },
+  const fruitMap: Record<number, string> = {
+    4: 'Poppy Seed',
+    5: 'Sesame Seed',
+    6: 'Sweet Pea',
+    7: 'Blueberry',
+    8: 'Raspberry',
+    9: 'Cherry',
+    10: 'Strawberry',
+    11: 'Lime',
+    12: 'Lemon',
+    13: 'Peach',
+    14: 'Orange',
+    15: 'Apple',
+    16: 'Avocado',
+    17: 'Pear',
+    18: 'Cucumber',
+    19: 'Banana',
+    20: 'Mango',
+    21: 'Grapes',
+    22: 'Coconut',
+    23: 'Eggplant',
+    24: 'Corn',
+    25: 'Cauliflower',
+    26: 'Lettuce',
+    27: 'Cabbage',
+    28: 'Pineapple',
+    29: 'Butternut Squash',
+    30: 'Zucchini',
+    31: 'Coconut',
+    32: 'Papaya',
+    33: 'Pineapple',
+    34: 'Cantaloupe',
+    35: 'Honeydew',
+    36: 'Papaya',
+    37: 'Pumpkin',
+    38: 'Watermelon',
+    39: 'Watermelon',
+    40: 'Watermelon',
   }
   
-  return fruitMap[week] || null
+  const name = fruitMap[week]
+  return name ? { name } : null
 }
 
 
