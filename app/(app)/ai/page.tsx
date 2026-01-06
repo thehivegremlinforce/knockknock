@@ -268,7 +268,8 @@ export default function AIPage() {
                     hour: 'numeric',
                     minute: '2-digit',
                     hour12: true,
-                  })}
+                  })}{' '}
+                  - Analysed by OpenAI
                 </div>
               )}
             </div>
