@@ -165,14 +165,19 @@ function calculateConfidence(
   intervals: number[]
 ): 'high' | 'medium' | 'low' | 'insufficient-data' {
   if (kicks.length < 10) return 'insufficient-data'
-  if (kicks.length < 30) return 'low'
+  if (kicks.length < 20) return 'low'
 
   const total = kicks.length
   const maxHourCount = Math.max(...Array.from(hourlyData.values()))
   const topHourPercentage = (maxHourCount / total) * 100
 
+  // Get top 3 hours to assess overall pattern strength
+  const sortedHours = Array.from(hourlyData.values()).sort((a, b) => b - a)
+  const top3Percentage = ((sortedHours[0] + sortedHours[1] + sortedHours[2]) / total) * 100
+
   // Check pattern consistency
-  const hasStrongPattern = topHourPercentage > 20
+  const hasStrongPattern = topHourPercentage > 15 // More lenient
+  const hasModeratePattern = top3Percentage > 40 // Top 3 hours account for 40%+
   const hasIntervals = intervals.length > 5
   
   if (hasIntervals && intervals.length > 10) {
@@ -180,12 +185,18 @@ function calculateConfidence(
     const intervalMean = mean(intervals)
     const coefficientOfVariation = intervalStdDev / intervalMean
 
-    // Low variation = high confidence
-    if (coefficientOfVariation < 0.5 && hasStrongPattern) return 'high'
-    if (coefficientOfVariation < 1.0 && topHourPercentage > 15) return 'medium'
+    // High confidence: consistent intervals + clear pattern + sufficient data
+    if (kicks.length >= 50 && coefficientOfVariation < 0.8 && hasStrongPattern) return 'high'
+    if (kicks.length >= 80 && coefficientOfVariation < 1.2 && hasModeratePattern) return 'high'
+    
+    // Medium confidence: decent pattern + reasonable data
+    if (kicks.length >= 30 && coefficientOfVariation < 1.5 && hasModeratePattern) return 'medium'
+    if (kicks.length >= 40 && topHourPercentage > 12) return 'medium'
   }
 
-  if (hasStrongPattern && kicks.length > 50) return 'medium'
+  // Fallback to pattern-based confidence
+  if (kicks.length >= 40 && hasStrongPattern) return 'medium'
+  if (kicks.length >= 60 && hasModeratePattern) return 'medium'
   
   return 'low'
 }
@@ -206,8 +217,8 @@ function calculateNearTermProbabilities(
   const currentHourCount = hourlyData.get(currentHour) || 0
   const nextHourCount = hourlyData.get(nextHour) || 0
   
-  // Base probability on hourly distribution
-  const baseProb = ((currentHourCount + nextHourCount) / total) * 100
+  // Base probability on hourly distribution (stronger weight)
+  const baseProb = Math.min(((currentHourCount + nextHourCount) / total) * 100, 60)
 
   // Adjust based on recent pattern
   if (intervals.length > 5) {
@@ -222,14 +233,22 @@ function calculateNearTermProbabilities(
     let prob30 = baseProb
     let prob60 = baseProb * 1.5
 
-    if (intervalRatio > 0.7 && intervalRatio < 1.3) {
-      // We're in the typical window
-      prob30 = Math.min(baseProb * 2, 85)
-      prob60 = Math.min(baseProb * 2.5, 95)
-    } else if (intervalRatio < 0.5) {
+    if (intervalRatio > 0.6 && intervalRatio < 1.4) {
+      // We're in the typical window - boost probability significantly
+      prob30 = Math.min(baseProb * 3 + 20, 70)
+      prob60 = Math.min(baseProb * 3.5 + 25, 85)
+    } else if (intervalRatio >= 1.4 && intervalRatio < 2.0) {
+      // Overdue - high probability
+      prob30 = Math.min(baseProb * 2.5 + 30, 80)
+      prob60 = Math.min(baseProb * 3 + 35, 90)
+    } else if (intervalRatio < 0.4) {
       // Too soon
-      prob30 = Math.min(baseProb * 0.5, 30)
-      prob60 = Math.min(baseProb * 1, 50)
+      prob30 = Math.min(baseProb * 0.3, 15)
+      prob60 = Math.min(baseProb * 0.6, 30)
+    } else {
+      // Moderate timing
+      prob30 = Math.min(baseProb * 1.5, 45)
+      prob60 = Math.min(baseProb * 2, 60)
     }
 
     return {
@@ -238,10 +257,10 @@ function calculateNearTermProbabilities(
     }
   }
 
-  // Fallback to simple hourly probability
+  // Fallback to simple hourly probability (boosted for better UX)
   return {
-    prob30: Math.max(0, Math.min(100, baseProb * 0.8)),
-    prob60: Math.max(0, Math.min(100, baseProb * 1.2)),
+    prob30: Math.max(0, Math.min(100, baseProb * 1.2)),
+    prob60: Math.max(0, Math.min(100, baseProb * 1.8)),
   }
 }
 
