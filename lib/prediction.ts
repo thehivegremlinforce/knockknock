@@ -175,28 +175,37 @@ function calculateConfidence(
   const sortedHours = Array.from(hourlyData.values()).sort((a, b) => b - a)
   const top3Percentage = ((sortedHours[0] + sortedHours[1] + sortedHours[2]) / total) * 100
 
-  // Check pattern consistency
-  const hasStrongPattern = topHourPercentage > 15 // More lenient
-  const hasModeratePattern = top3Percentage > 40 // Top 3 hours account for 40%+
+  // Check pattern consistency - much more lenient thresholds
+  const hasStrongPattern = topHourPercentage > 10 // Single hour has 10%+ of kicks
+  const hasModeratePattern = top3Percentage > 30 // Top 3 hours account for 30%+
   const hasIntervals = intervals.length > 5
+  
+  // With 100+ kicks, you have substantial data - high confidence with any pattern
+  if (kicks.length >= 100) {
+    if (hasModeratePattern) return 'high'
+    if (topHourPercentage > 8) return 'high'
+    return 'medium' // Even without strong patterns, 100+ kicks = at least medium
+  }
   
   if (hasIntervals && intervals.length > 10) {
     const intervalStdDev = standardDeviation(intervals)
     const intervalMean = mean(intervals)
     const coefficientOfVariation = intervalStdDev / intervalMean
 
-    // High confidence: consistent intervals + clear pattern + sufficient data
-    if (kicks.length >= 50 && coefficientOfVariation < 0.8 && hasStrongPattern) return 'high'
-    if (kicks.length >= 80 && coefficientOfVariation < 1.2 && hasModeratePattern) return 'high'
+    // High confidence with 60+ kicks and reasonable patterns
+    if (kicks.length >= 60 && coefficientOfVariation < 1.5 && hasModeratePattern) return 'high'
+    if (kicks.length >= 70 && hasStrongPattern) return 'high'
+    if (kicks.length >= 80 && hasModeratePattern) return 'high'
     
-    // Medium confidence: decent pattern + reasonable data
-    if (kicks.length >= 30 && coefficientOfVariation < 1.5 && hasModeratePattern) return 'medium'
-    if (kicks.length >= 40 && topHourPercentage > 12) return 'medium'
+    // Medium confidence
+    if (kicks.length >= 30 && coefficientOfVariation < 2.0 && hasModeratePattern) return 'medium'
+    if (kicks.length >= 40 && topHourPercentage > 8) return 'medium'
+    if (kicks.length >= 50) return 'medium' // 50+ kicks always at least medium
   }
 
   // Fallback to pattern-based confidence
-  if (kicks.length >= 40 && hasStrongPattern) return 'medium'
-  if (kicks.length >= 60 && hasModeratePattern) return 'medium'
+  if (kicks.length >= 40 && hasModeratePattern) return 'medium'
+  if (kicks.length >= 50) return 'medium'
   
   return 'low'
 }
