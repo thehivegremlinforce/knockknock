@@ -21,6 +21,7 @@ create table if not exists profiles (
 alter table profiles add column if not exists default_activity_state text default 'resting';
 alter table profiles add column if not exists theme_palette text default 'sage';
 alter table profiles add column if not exists planned_birth_date date;
+alter table profiles add column if not exists skin_tone text default 'default';
 do $$
 begin
   alter table profiles

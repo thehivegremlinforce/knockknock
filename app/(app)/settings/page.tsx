@@ -22,6 +22,7 @@ export default function SettingsPage() {
   const [savingDueDate, setSavingDueDate] = useState(false)
   const [palette, setPalette] = useState<ThemePaletteId>('sage')
   const [savingPalette, setSavingPalette] = useState(false)
+  const [skinTone, setSkinTone] = useState<'default' | 'light' | 'medium-light' | 'medium' | 'medium-dark' | 'dark'>('default')
   const router = useRouter()
   const { toast } = useToast()
   const { theme, setTheme } = useTheme()
@@ -35,7 +36,7 @@ export default function SettingsPage() {
 
         const { data: profile, error } = await supabase
           .from('profiles')
-          .select('due_date,planned_birth_date,theme_palette')
+          .select('due_date,planned_birth_date,theme_palette,skin_tone')
           .eq('id', user.id)
           .maybeSingle()
 
@@ -51,6 +52,11 @@ export default function SettingsPage() {
         const initial = stored || dbPalette || 'sage'
         setPalette(initial)
         applyThemePalette(initial)
+
+        const st = (profile as any)?.skin_tone
+        if (st && ['default', 'light', 'medium-light', 'medium', 'medium-dark', 'dark'].includes(st)) {
+          setSkinTone(st)
+        }
       }
     }
     loadUser()
@@ -96,6 +102,48 @@ export default function SettingsPage() {
       title: 'Updated',
       description: 'Theme palette updated.',
     })
+  }
+
+  async function handleSelectSkinTone(next: 'default' | 'light' | 'medium-light' | 'medium' | 'medium-dark' | 'dark') {
+    setSkinTone(next)
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+      if (!user.email) return
+
+      const { error } = await supabase
+        .from('profiles')
+        .upsert(
+          {
+            id: user.id,
+            email: user.email,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            skin_tone: next,
+          } as any,
+          { onConflict: 'id' }
+        )
+
+      if (error) {
+        toast({
+          title: 'Could not save',
+          description: error.message,
+          variant: 'destructive',
+        })
+        return
+      }
+
+      toast({
+        title: 'Updated',
+        description: 'Baby emoji skin tone updated.',
+      })
+    } catch (err) {
+      toast({
+        title: 'Error',
+        description: 'Failed to update skin tone',
+        variant: 'destructive',
+      })
+    }
   }
 
   async function handleSaveDueDate() {
@@ -400,6 +448,44 @@ export default function SettingsPage() {
             {savingPalette && (
               <div className="text-xs text-muted-foreground">Saving palette…</div>
             )}
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <div className="font-medium">Baby Emoji Skin Tone</div>
+              <div className="text-sm text-muted-foreground">
+                Choose a skin tone for the baby emoji (DEI).
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+              {[
+                { id: 'default' as const, label: 'Default', emoji: '👶' },
+                { id: 'light' as const, label: 'Light', emoji: '👶🏻' },
+                { id: 'medium-light' as const, label: 'Medium-Light', emoji: '👶🏼' },
+                { id: 'medium' as const, label: 'Medium', emoji: '👶🏽' },
+                { id: 'medium-dark' as const, label: 'Medium-Dark', emoji: '👶🏾' },
+                { id: 'dark' as const, label: 'Dark', emoji: '👶🏿' },
+              ].map((tone) => {
+                const selected = skinTone === tone.id
+                return (
+                  <button
+                    key={tone.id}
+                    type="button"
+                    onClick={() => handleSelectSkinTone(tone.id)}
+                    className={
+                      'flex flex-col items-center gap-2 rounded-lg border px-3 py-4 transition-colors hover:bg-accent ' +
+                      (selected ? 'border-primary ring-2 ring-primary/30' : 'border-border')
+                    }
+                    aria-pressed={selected}
+                    title={tone.label}
+                  >
+                    <div className="text-3xl">{tone.emoji}</div>
+                    <div className="text-xs text-muted-foreground text-center">{tone.label}</div>
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </CardContent>
       </Card>

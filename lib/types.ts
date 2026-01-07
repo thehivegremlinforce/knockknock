@@ -17,6 +17,7 @@ export interface Profile {
   planned_birth_date?: string | null // YYYY-MM-DD (scheduled birth/C-section date)
   default_activity_state?: 'resting' | 'standard' | 'active' | null
   theme_palette?: 'sage' | 'classic' | 'rose' | 'lavender' | 'peach' | 'baby' | 'custom' | null
+  skin_tone?: 'default' | 'light' | 'medium-light' | 'medium' | 'medium-dark' | 'dark' | null
   created_at: string
 }
 

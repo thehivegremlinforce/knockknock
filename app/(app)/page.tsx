@@ -25,6 +25,7 @@ export default function HomePage() {
   const [activityState, setActivityState] = useState<'resting' | 'standard' | 'active'>('resting')
   const [plannedBirthDate, setPlannedBirthDate] = useState<string | null>(null)
   const [dueDate, setDueDate] = useState<string | null>(null)
+  const [skinTone, setSkinTone] = useState<'default' | 'light' | 'medium-light' | 'medium' | 'medium-dark' | 'dark'>('default')
   const { toast } = useToast()
   const supabase = createClient()
   const offlineQueue = getOfflineQueue()
@@ -36,7 +37,7 @@ export default function HomePage() {
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('default_activity_state,planned_birth_date,due_date')
+        .select('default_activity_state,planned_birth_date,due_date,skin_tone')
         .eq('id', user.id)
         .maybeSingle()
 
@@ -55,6 +56,11 @@ export default function HomePage() {
       const dd = data?.due_date
       if (typeof dd === 'string') {
         setDueDate(dd)
+      }
+
+      const st = (data as any)?.skin_tone
+      if (st && ['default', 'light', 'medium-light', 'medium', 'medium-dark', 'dark'].includes(st)) {
+        setSkinTone(st)
       }
     } catch {
       // ignore
@@ -385,7 +391,7 @@ export default function HomePage() {
 
       {/* Huge kick button */}
       <div className="py-8 flex flex-col items-center gap-6">
-        <KickButton onKick={handleKick} disabled={syncing} count={todayCount} />
+        <KickButton onKick={handleKick} disabled={syncing} count={todayCount} skinTone={skinTone} />
 
         {/* Activity state toggle */}
         <Card className="w-full">

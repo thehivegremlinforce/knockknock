@@ -8,11 +8,25 @@ interface KickButtonProps {
   onKick: () => void
   disabled?: boolean
   count?: number
+  skinTone?: 'default' | 'light' | 'medium-light' | 'medium' | 'medium-dark' | 'dark'
 }
 
-export function KickButton({ onKick, disabled = false, count }: KickButtonProps) {
+export function KickButton({ onKick, disabled = false, count, skinTone = 'default' }: KickButtonProps) {
   const [isAnimating, setIsAnimating] = useState(false)
   const [showPlusOne, setShowPlusOne] = useState(false)
+
+  // Map skin tone to emoji modifier
+  const getBabyEmoji = () => {
+    const skinToneMap: Record<string, string> = {
+      'default': '👶',
+      'light': '👶🏻',
+      'medium-light': '👶🏼',
+      'medium': '👶🏽',
+      'medium-dark': '👶🏾',
+      'dark': '👶🏿',
+    }
+    return skinToneMap[skinTone] || '👶'
+  }
 
   const handleKick = () => {
     if (disabled) return
@@ -57,7 +71,7 @@ export function KickButton({ onKick, disabled = false, count }: KickButtonProps)
         aria-label="Record a kick"
       >
         <div className="flex flex-col items-center gap-2">
-          <div className="text-6xl">👶</div>
+          <div className="text-6xl">{getBabyEmoji()}</div>
           <div className="text-2xl tracking-wide">TAP</div>
         </div>
 

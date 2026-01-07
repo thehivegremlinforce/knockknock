@@ -92,12 +92,12 @@ export default function HistoryPage() {
 
       {/* Dashboard cards */}
       {!loading && (
-        <DashboardCards
-          todayKicks={todayKicks}
-          weekKicks={weekKicks}
-          avgPerDay={avgPerDay}
-          mostActiveWindow={mostActiveWindow?.label || null}
-        />
+      <DashboardCards
+        todayKicks={todayKicks}
+        weekKicks={weekKicks}
+        avgPerDay={avgPerDay}
+        mostActiveWindow={mostActiveWindow?.label || null}
+      />
       )}
 
       {/* Daily kicks chart */}
