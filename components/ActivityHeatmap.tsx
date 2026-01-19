@@ -12,9 +12,18 @@ interface ActivityHeatmapProps {
 
 export function ActivityHeatmap({ kicks, days = 7, timeZone }: ActivityHeatmapProps) {
     const now = new Date()
-    const startDate = subDays(now, days)
 
-    // Build heatmap data: days × hours grid
+    // 6 time blocks (4 hours each): 12-4am, 4-8am, 8am-12pm, 12-4pm, 4-8pm, 8pm-12am
+    const timeBlocks = [
+        { label: '12-4am', startHour: 0, endHour: 4 },
+        { label: '4-8am', startHour: 4, endHour: 8 },
+        { label: '8am-12pm', startHour: 8, endHour: 12 },
+        { label: '12-4pm', startHour: 12, endHour: 16 },
+        { label: '4-8pm', startHour: 16, endHour: 20 },
+        { label: '8pm-12am', startHour: 20, endHour: 24 },
+    ]
+
+    // Build heatmap data: days × 6 time blocks
     const heatmapData: number[][] = []
     const dayLabels: string[] = []
 
@@ -29,25 +38,26 @@ export function ActivityHeatmap({ kicks, days = 7, timeZone }: ActivityHeatmapPr
         const dayLabel = dayDate.toLocaleDateString('en-US', { weekday: 'short' })
         dayLabels.push(dayLabel)
 
-        // Count kicks for each hour
-        const hourCounts: number[] = new Array(24).fill(0)
+        // Count kicks for each time block
+        const blockCounts: number[] = new Array(6).fill(0)
 
         kicks.forEach(kick => {
             const kickDate = new Date(kick.occurred_at)
             if (kickDate >= dayStart && kickDate <= dayEnd) {
                 const hour = kickDate.getHours()
-                hourCounts[hour]++
+                // Find which block this hour belongs to
+                const blockIndex = Math.floor(hour / 4)
+                if (blockIndex >= 0 && blockIndex < 6) {
+                    blockCounts[blockIndex]++
+                }
             }
         })
 
-        heatmapData.push(hourCounts)
+        heatmapData.push(blockCounts)
     }
 
     // Find max for color scaling
     const maxCount = Math.max(...heatmapData.flat(), 1)
-
-    // Hour labels (show every 6 hours)
-    const hourLabels = ['12a', '6a', '12p', '6p']
 
     return (
         <Card>
@@ -55,73 +65,72 @@ export function ActivityHeatmap({ kicks, days = 7, timeZone }: ActivityHeatmapPr
                 <CardTitle className="text-lg">Activity Heatmap</CardTitle>
                 <CardDescription>When baby kicks most (last {days} days)</CardDescription>
             </CardHeader>
-            <CardContent>
-                {/* Horizontal scroll container for mobile */}
-                <div className="overflow-x-auto -mx-4 px-4">
-                    <div className="min-w-[800px] space-y-2">
-                        {/* Hour labels */}
-                        <div className="flex items-center">
-                            <div className="w-12 flex-shrink-0" /> {/* Spacer for day labels */}
-                            <div className="flex-1 grid grid-cols-4 text-xs text-muted-foreground text-center">
-                                {hourLabels.map((label, i) => (
-                                    <div key={i}>{label}</div>
-                                ))}
-                            </div>
+            <CardContent className="space-y-3">
+                {/* Time block labels */}
+                <div className="grid grid-cols-7 gap-1 text-xs text-muted-foreground">
+                    <div></div> {/* Empty cell for day labels */}
+                    {timeBlocks.map((block, i) => (
+                        <div key={i} className="text-center text-[10px] leading-tight">
+                            {block.label}
                         </div>
-
-                        {/* Heatmap rows */}
-                        {heatmapData.map((dayHours, dayIndex) => (
-                            <div key={dayIndex} className="flex items-center gap-2">
-                                {/* Day label */}
-                                <div className="w-10 flex-shrink-0 text-xs text-muted-foreground text-right">
-                                    {dayLabels[dayIndex]}
-                                </div>
-
-                                {/* Hour cells */}
-                                <div className="flex-1 grid grid-cols-24 gap-0.5">
-                                    {dayHours.map((count, hourIndex) => {
-                                        const intensity = maxCount > 0 ? count / maxCount : 0
-                                        const bgColor = count === 0
-                                            ? 'bg-muted/30'
-                                            : intensity < 0.25
-                                                ? 'bg-primary/20'
-                                                : intensity < 0.5
-                                                    ? 'bg-primary/40'
-                                                    : intensity < 0.75
-                                                        ? 'bg-primary/60'
-                                                        : 'bg-primary'
-
-                                        return (
-                                            <div
-                                                key={hourIndex}
-                                                className={`aspect-square rounded-sm ${bgColor} transition-colors hover:ring-2 hover:ring-primary/50`}
-                                                title={`${dayLabels[dayIndex]} ${hourIndex}:00 - ${count} kick${count !== 1 ? 's' : ''}`}
-                                            />
-                                        )
-                                    })}
-                                </div>
-                            </div>
-                        ))}
-
-                        {/* Legend */}
-                        <div className="flex items-center justify-end gap-2 mt-4 text-xs text-muted-foreground">
-                            <span>Less</span>
-                            <div className="flex gap-0.5">
-                                <div className="w-3 h-3 rounded-sm bg-muted/30" />
-                                <div className="w-3 h-3 rounded-sm bg-primary/20" />
-                                <div className="w-3 h-3 rounded-sm bg-primary/40" />
-                                <div className="w-3 h-3 rounded-sm bg-primary/60" />
-                                <div className="w-3 h-3 rounded-sm bg-primary" />
-                            </div>
-                            <span>More</span>
-                        </div>
-                    </div>
+                    ))}
                 </div>
 
-                {/* Mobile hint */}
-                <p className="text-xs text-muted-foreground text-center mt-2 md:hidden">
-                    ← Swipe to see all hours →
-                </p>
+                {/* Heatmap rows */}
+                {heatmapData.map((dayBlocks, dayIndex) => (
+                    <div key={dayIndex} className="grid grid-cols-7 gap-1">
+                        {/* Day label */}
+                        <div className="text-xs text-muted-foreground text-right pr-2 flex items-center justify-end">
+                            {dayLabels[dayIndex]}
+                        </div>
+
+                        {/* Time block cells */}
+                        {dayBlocks.map((count, blockIndex) => {
+                            const intensity = maxCount > 0 ? count / maxCount : 0
+                            const bgColor = count === 0
+                                ? 'bg-muted/30'
+                                : intensity < 0.25
+                                    ? 'bg-primary/20'
+                                    : intensity < 0.5
+                                        ? 'bg-primary/40'
+                                        : intensity < 0.75
+                                            ? 'bg-primary/60'
+                                            : 'bg-primary'
+
+                            return (
+                                <div
+                                    key={blockIndex}
+                                    className={`aspect-square rounded-md ${bgColor} transition-colors flex items-center justify-center`}
+                                    title={`${dayLabels[dayIndex]} ${timeBlocks[blockIndex].label}: ${count} kick${count !== 1 ? 's' : ''}`}
+                                >
+                                    {count > 0 && (
+                                        <span className="text-[10px] font-medium text-primary-foreground opacity-80">
+                                            {count}
+                                        </span>
+                                    )}
+                                </div>
+                            )
+                        })}
+                    </div>
+                ))}
+
+                {/* Legend */}
+                <div className="flex items-center justify-between pt-2 border-t">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span>Less</span>
+                        <div className="flex gap-1">
+                            <div className="w-4 h-4 rounded-sm bg-muted/30" />
+                            <div className="w-4 h-4 rounded-sm bg-primary/20" />
+                            <div className="w-4 h-4 rounded-sm bg-primary/40" />
+                            <div className="w-4 h-4 rounded-sm bg-primary/60" />
+                            <div className="w-4 h-4 rounded-sm bg-primary" />
+                        </div>
+                        <span>More</span>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                        4-hour blocks
+                    </div>
+                </div>
             </CardContent>
         </Card>
     )
