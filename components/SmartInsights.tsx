@@ -52,7 +52,7 @@ export function SmartInsights({ kicks, timeZone }: SmartInsightsProps) {
 
         insights.push({
             icon: <Activity className="w-5 h-5 text-primary" />,
-            text: `Recent session: ${recentSession.count} kick${recentSession.count !== 1 ? 's' : ''} in ${sessionDuration} min${sessionDuration !== 1 ? 's' : ''} at ${sessionTime}`,
+            text: `Recent session: ${recentSession.kickCount} kick${recentSession.kickCount !== 1 ? 's' : ''} in ${sessionDuration} min${sessionDuration !== 1 ? 's' : ''} at ${sessionTime}`,
             type: 'info',
         })
     }
