@@ -34,16 +34,17 @@ export default function HistoryPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
-      // Fetch last 60 days (to support 30-day period comparison)
-      const sixtyDaysAgo = new Date()
-      sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60)
+      // Fetch last 90 days (to support 30-day period comparison with buffer)
+      const ninetyDaysAgo = new Date()
+      ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
 
       const { data, error } = await supabase
         .from('kicks')
         .select('*')
         .eq('user_id', user.id)
-        .gte('occurred_at', sixtyDaysAgo.toISOString())
+        .gte('occurred_at', ninetyDaysAgo.toISOString())
         .order('occurred_at', { ascending: false })
+        .limit(5000) // Explicit high limit to ensure all data is fetched
 
       if (error) {
         console.error('Error fetching kicks:', error)
