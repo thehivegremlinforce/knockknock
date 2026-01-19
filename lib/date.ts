@@ -56,10 +56,10 @@ export function diffDaysFromToday(dateISO: string, now: Date = new Date()): numb
   // Use local dates at midnight to avoid timezone issues
   const target = new Date(y, m - 1, d)
   target.setHours(0, 0, 0, 0)
-  
+
   const today = new Date(now)
   today.setHours(0, 0, 0, 0)
-  
+
   return Math.round((target.getTime() - today.getTime()) / (24 * 60 * 60 * 1000))
 }
 

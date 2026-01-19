@@ -3,21 +3,24 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { DashboardCards } from '@/components/DashboardCards'
-import { DailyKicksChart, HourlyDistributionChart } from '@/components/Charts'
+import { DailyKicksChart } from '@/components/Charts'
+import { SmartInsights } from '@/components/SmartInsights'
+import { WeeklyTrends } from '@/components/WeeklyTrends'
+import { PeriodComparison } from '@/components/PeriodComparison'
+import { ActivityHeatmap } from '@/components/ActivityHeatmap'
+import { StreakCounter } from '@/components/StreakCounter'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   getTodayKicks,
   getWeekKicks,
   getAverageKicksPerDay,
   getMostActiveTimeWindow,
-  getHourlyDistribution,
   getDailyKickStats,
   groupKicksIntoSessions,
 } from '@/lib/analytics'
 import type { Kick, KickSession } from '@/lib/types'
 import { Loader2, ChevronDown, ChevronUp } from 'lucide-react'
 import { format } from '@/lib/date'
-import { Button } from '@/components/ui/button'
 
 export default function HistoryPage() {
   const [kicks, setKicks] = useState<Kick[]>([])
@@ -49,7 +52,7 @@ export default function HistoryPage() {
       }
 
       setKicks(data || [])
-      
+
       // Group into sessions
       const grouped = groupKicksIntoSessions(data || [])
       setSessions(grouped)
@@ -69,7 +72,6 @@ export default function HistoryPage() {
   const weekKicks = getWeekKicks(kicks)
   const avgPerDay = getAverageKicksPerDay(kicks, 30)
   const mostActiveWindow = getMostActiveTimeWindow(kicks, 14)
-  const hourlyDist = getHourlyDistribution(kicks)
   const dailyStats = getDailyKickStats(kicks, 30)
 
   return (
@@ -77,7 +79,7 @@ export default function HistoryPage() {
       <div>
         <h1 className="text-2xl font-bold">History & Analytics</h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Insights from the last 30 days
+          Insights from your tracking data
         </p>
       </div>
 
@@ -90,14 +92,33 @@ export default function HistoryPage() {
         </Card>
       )}
 
+      {/* Streak Counter */}
+      {!loading && kicks.length > 0 && <StreakCounter kicks={kicks} />}
+
+      {/* Smart Insights */}
+      {!loading && <SmartInsights kicks={kicks} />}
+
+      {/* Weekly Trends & Period Comparison - side by side on larger screens */}
+      {!loading && kicks.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <WeeklyTrends kicks={kicks} />
+          <PeriodComparison kicks={kicks} />
+        </div>
+      )}
+
       {/* Dashboard cards */}
       {!loading && (
-      <DashboardCards
-        todayKicks={todayKicks}
-        weekKicks={weekKicks}
-        avgPerDay={avgPerDay}
-        mostActiveWindow={mostActiveWindow?.label || null}
-      />
+        <DashboardCards
+          todayKicks={todayKicks}
+          weekKicks={weekKicks}
+          avgPerDay={avgPerDay}
+          mostActiveWindow={mostActiveWindow?.label || null}
+        />
+      )}
+
+      {/* Activity Heatmap - replaces hourly distribution */}
+      {!loading && kicks.length > 0 && (
+        <ActivityHeatmap kicks={kicks} days={7} />
       )}
 
       {/* Daily kicks chart */}
@@ -109,19 +130,6 @@ export default function HistoryPage() {
           </CardHeader>
           <CardContent>
             <DailyKicksChart data={dailyStats} />
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Hourly distribution */}
-      {!loading && hourlyDist.some(h => h.count > 0) && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Hour of Day Distribution</CardTitle>
-            <CardDescription>When kicks are most likely to occur</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <HourlyDistributionChart data={hourlyDist} />
           </CardContent>
         </Card>
       )}
