@@ -1,13 +1,14 @@
 'use client'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Clock, CheckCircle2, Sparkles, TrendingUp, TrendingDown } from 'lucide-react'
+import { Clock, CheckCircle2, Sparkles, TrendingUp, TrendingDown, Activity } from 'lucide-react'
 import type { Kick } from '@/lib/types'
 import {
     getMostActiveTimeWindowTZ,
     computeStability,
     computeBaseline,
     computeTrend,
+    groupKicksIntoSessions,
 } from '@/lib/analytics'
 
 interface SmartInsightsProps {
@@ -37,6 +38,24 @@ export function SmartInsights({ kicks, timeZone }: SmartInsightsProps) {
 
     // Generate insights
     const insights: Array<{ icon: React.ReactNode; text: string; type: 'info' | 'success' | 'warning' }> = []
+
+    // Recent session
+    const sessions = groupKicksIntoSessions(kicks)
+    if (sessions.length > 0) {
+        const recentSession = sessions[0] // Most recent session
+        const sessionDuration = Math.round((new Date(recentSession.endTime).getTime() - new Date(recentSession.startTime).getTime()) / (1000 * 60))
+        const sessionTime = new Date(recentSession.startTime).toLocaleTimeString('en-US', {
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true
+        }).toLowerCase()
+
+        insights.push({
+            icon: <Activity className="w-5 h-5 text-primary" />,
+            text: `Recent session: ${recentSession.count} kick${recentSession.count !== 1 ? 's' : ''} in ${sessionDuration} min${sessionDuration !== 1 ? 's' : ''} at ${sessionTime}`,
+            type: 'info',
+        })
+    }
 
     // Peak activity time
     const mostActive = getMostActiveTimeWindowTZ(kicks, 14, timeZone)
