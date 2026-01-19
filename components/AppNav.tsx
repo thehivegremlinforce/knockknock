@@ -10,7 +10,7 @@ const navigation = [
   { name: 'Home', href: '/', icon: Home },
   { name: 'Manual', href: '/manual', icon: Plus },
   { name: 'AI', href: '/ai', icon: Sparkles },
-  { name: 'History', href: '/history', icon: BarChart3 },
+  { name: 'Insights', href: '/history', icon: BarChart3 },
   { name: 'Calendar', href: '/calendar', icon: Calendar },
 ]
 
@@ -39,14 +39,14 @@ export function AppNav() {
                 'flex-1 flex flex-col items-center justify-center px-3 py-2 rounded-lg transition-colors min-h-[52px]',
                 isAI
                   ? cn(
-                isActive
-                        ? 'bg-[hsl(var(--brand-accent))] text-[hsl(var(--brand-accent-foreground))]'
-                        : 'bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] hover:bg-[hsl(var(--brand-accent)/0.20)]',
-                      'ring-1 ring-[hsl(var(--brand-accent)/0.30)]'
-                    )
+                    isActive
+                      ? 'bg-[hsl(var(--brand-accent))] text-[hsl(var(--brand-accent-foreground))]'
+                      : 'bg-[hsl(var(--brand-accent)/0.15)] text-[hsl(var(--brand-accent))] hover:bg-[hsl(var(--brand-accent)/0.20)]',
+                    'ring-1 ring-[hsl(var(--brand-accent)/0.30)]'
+                  )
                   : isActive
-                  ? 'text-primary bg-primary/10'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                    ? 'text-primary bg-primary/10'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent'
               )}
             >
               <Icon
