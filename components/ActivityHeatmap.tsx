@@ -58,7 +58,7 @@ export function ActivityHeatmap({ kicks, days = 7, timeZone }: ActivityHeatmapPr
             <CardContent>
                 {/* Horizontal scroll container for mobile */}
                 <div className="overflow-x-auto -mx-4 px-4">
-                    <div className="min-w-[600px] space-y-2">
+                    <div className="min-w-[800px] space-y-2">
                         {/* Hour labels */}
                         <div className="flex items-center">
                             <div className="w-12 flex-shrink-0" /> {/* Spacer for day labels */}
