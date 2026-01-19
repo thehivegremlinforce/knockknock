@@ -81,7 +81,7 @@ export function InsightsTabs({ insights, loading }: InsightsTabsProps) {
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center gap-2">
                                 <Clock className="w-5 h-5" />
-                                Your Baby's Rhythm
+                                Your Baby&apos;s Rhythm
                             </CardTitle>
                             <CardDescription>
                                 Activity pattern over the last {insights.explainability?.daysWindow ?? 14} days
