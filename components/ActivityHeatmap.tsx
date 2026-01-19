@@ -56,64 +56,72 @@ export function ActivityHeatmap({ kicks, days = 7, timeZone }: ActivityHeatmapPr
                 <CardDescription>When baby kicks most (last {days} days)</CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="space-y-2">
-                    {/* Hour labels */}
-                    <div className="flex items-center">
-                        <div className="w-12" /> {/* Spacer for day labels */}
-                        <div className="flex-1 grid grid-cols-4 text-xs text-muted-foreground text-center">
-                            {hourLabels.map((label, i) => (
-                                <div key={i}>{label}</div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Heatmap rows */}
-                    {heatmapData.map((dayHours, dayIndex) => (
-                        <div key={dayIndex} className="flex items-center gap-2">
-                            {/* Day label */}
-                            <div className="w-10 text-xs text-muted-foreground text-right">
-                                {dayLabels[dayIndex]}
-                            </div>
-
-                            {/* Hour cells */}
-                            <div className="flex-1 grid grid-cols-24 gap-0.5">
-                                {dayHours.map((count, hourIndex) => {
-                                    const intensity = maxCount > 0 ? count / maxCount : 0
-                                    const bgColor = count === 0
-                                        ? 'bg-muted/30'
-                                        : intensity < 0.25
-                                            ? 'bg-primary/20'
-                                            : intensity < 0.5
-                                                ? 'bg-primary/40'
-                                                : intensity < 0.75
-                                                    ? 'bg-primary/60'
-                                                    : 'bg-primary'
-
-                                    return (
-                                        <div
-                                            key={hourIndex}
-                                            className={`aspect-square rounded-sm ${bgColor} transition-colors hover:ring-2 hover:ring-primary/50`}
-                                            title={`${dayLabels[dayIndex]} ${hourIndex}:00 - ${count} kick${count !== 1 ? 's' : ''}`}
-                                        />
-                                    )
-                                })}
+                {/* Horizontal scroll container for mobile */}
+                <div className="overflow-x-auto -mx-4 px-4">
+                    <div className="min-w-[600px] space-y-2">
+                        {/* Hour labels */}
+                        <div className="flex items-center">
+                            <div className="w-12 flex-shrink-0" /> {/* Spacer for day labels */}
+                            <div className="flex-1 grid grid-cols-4 text-xs text-muted-foreground text-center">
+                                {hourLabels.map((label, i) => (
+                                    <div key={i}>{label}</div>
+                                ))}
                             </div>
                         </div>
-                    ))}
 
-                    {/* Legend */}
-                    <div className="flex items-center justify-end gap-2 mt-4 text-xs text-muted-foreground">
-                        <span>Less</span>
-                        <div className="flex gap-0.5">
-                            <div className="w-3 h-3 rounded-sm bg-muted/30" />
-                            <div className="w-3 h-3 rounded-sm bg-primary/20" />
-                            <div className="w-3 h-3 rounded-sm bg-primary/40" />
-                            <div className="w-3 h-3 rounded-sm bg-primary/60" />
-                            <div className="w-3 h-3 rounded-sm bg-primary" />
+                        {/* Heatmap rows */}
+                        {heatmapData.map((dayHours, dayIndex) => (
+                            <div key={dayIndex} className="flex items-center gap-2">
+                                {/* Day label */}
+                                <div className="w-10 flex-shrink-0 text-xs text-muted-foreground text-right">
+                                    {dayLabels[dayIndex]}
+                                </div>
+
+                                {/* Hour cells */}
+                                <div className="flex-1 grid grid-cols-24 gap-0.5">
+                                    {dayHours.map((count, hourIndex) => {
+                                        const intensity = maxCount > 0 ? count / maxCount : 0
+                                        const bgColor = count === 0
+                                            ? 'bg-muted/30'
+                                            : intensity < 0.25
+                                                ? 'bg-primary/20'
+                                                : intensity < 0.5
+                                                    ? 'bg-primary/40'
+                                                    : intensity < 0.75
+                                                        ? 'bg-primary/60'
+                                                        : 'bg-primary'
+
+                                        return (
+                                            <div
+                                                key={hourIndex}
+                                                className={`aspect-square rounded-sm ${bgColor} transition-colors hover:ring-2 hover:ring-primary/50`}
+                                                title={`${dayLabels[dayIndex]} ${hourIndex}:00 - ${count} kick${count !== 1 ? 's' : ''}`}
+                                            />
+                                        )
+                                    })}
+                                </div>
+                            </div>
+                        ))}
+
+                        {/* Legend */}
+                        <div className="flex items-center justify-end gap-2 mt-4 text-xs text-muted-foreground">
+                            <span>Less</span>
+                            <div className="flex gap-0.5">
+                                <div className="w-3 h-3 rounded-sm bg-muted/30" />
+                                <div className="w-3 h-3 rounded-sm bg-primary/20" />
+                                <div className="w-3 h-3 rounded-sm bg-primary/40" />
+                                <div className="w-3 h-3 rounded-sm bg-primary/60" />
+                                <div className="w-3 h-3 rounded-sm bg-primary" />
+                            </div>
+                            <span>More</span>
                         </div>
-                        <span>More</span>
                     </div>
                 </div>
+
+                {/* Mobile hint */}
+                <p className="text-xs text-muted-foreground text-center mt-2 md:hidden">
+                    ← Swipe to see all hours →
+                </p>
             </CardContent>
         </Card>
     )
