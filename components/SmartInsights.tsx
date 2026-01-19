@@ -29,7 +29,7 @@ export function SmartInsights({ kicks, timeZone }: SmartInsightsProps) {
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="text-sm text-muted-foreground">
-                    Record at least 10 kicks to see patterns and insights about your baby's activity.
+                    Record at least 10 kicks to see patterns and insights about your baby&apos;s activity.
                 </CardContent>
             </Card>
         )
