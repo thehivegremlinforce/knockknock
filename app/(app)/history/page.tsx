@@ -93,7 +93,7 @@ export default function HistoryPage() {
       )}
 
       {/* Streak Counter */}
-      {!loading && kicks.length > 0 && <StreakCounter kicks={kicks} />}
+      {!loading && kicks.length > 0 && <StreakCounter />}
 
       {/* Smart Insights */}
       {!loading && <SmartInsights kicks={kicks} />}

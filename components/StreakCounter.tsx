@@ -2,48 +2,68 @@
 
 import { Card, CardContent } from '@/components/ui/card'
 import { Flame } from 'lucide-react'
-import type { Kick } from '@/lib/types'
+import { useEffect, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
 
-interface StreakCounterProps {
-    kicks: Kick[]
-}
+export function StreakCounter() {
+    const [streak, setStreak] = useState<number>(0)
+    const [loading, setLoading] = useState(true)
+    const supabase = createClient()
 
-export function StreakCounter({ kicks }: StreakCounterProps) {
-    // Calculate consecutive days with at least one kick
-    const calculateStreak = () => {
-        if (kicks.length === 0) return 0
+    useEffect(() => {
+        async function calculateStreak() {
+            try {
+                const { data: { user } } = await supabase.auth.getUser()
+                if (!user) return
 
-        const today = new Date()
-        today.setHours(0, 0, 0, 0)
+                // Fetch ALL kicks ever (no date limit) to calculate true streak
+                const { data: kicks, error } = await supabase
+                    .from('kicks')
+                    .select('occurred_at')
+                    .eq('user_id', user.id)
+                    .order('occurred_at', { ascending: false })
+                    .limit(10000) // Very high limit to get all data
 
-        // Get unique days with kicks
-        const daysWithKicks = new Set<string>()
-        kicks.forEach(kick => {
-            const kickDate = new Date(kick.occurred_at)
-            kickDate.setHours(0, 0, 0, 0)
-            daysWithKicks.add(kickDate.toISOString().split('T')[0])
-        })
+                if (error || !kicks || kicks.length === 0) {
+                    setStreak(0)
+                    return
+                }
 
-        let streak = 0
-        let currentDate = new Date(today)
+                const today = new Date()
+                today.setHours(0, 0, 0, 0)
 
-        // Count backwards from today
-        while (true) {
-            const dateKey = currentDate.toISOString().split('T')[0]
-            if (daysWithKicks.has(dateKey)) {
-                streak++
-                currentDate.setDate(currentDate.getDate() - 1)
-            } else {
-                break
+                // Get unique days with kicks
+                const daysWithKicks = new Set<string>()
+                kicks.forEach(kick => {
+                    const kickDate = new Date(kick.occurred_at)
+                    kickDate.setHours(0, 0, 0, 0)
+                    daysWithKicks.add(kickDate.toISOString().split('T')[0])
+                })
+
+                let streakCount = 0
+                let currentDate = new Date(today)
+
+                // Count backwards from today
+                while (streakCount < 1000) { // Safety limit
+                    const dateKey = currentDate.toISOString().split('T')[0]
+                    if (daysWithKicks.has(dateKey)) {
+                        streakCount++
+                        currentDate.setDate(currentDate.getDate() - 1)
+                    } else {
+                        break
+                    }
+                }
+
+                setStreak(streakCount)
+            } finally {
+                setLoading(false)
             }
         }
 
-        return streak
-    }
+        calculateStreak()
+    }, [supabase])
 
-    const streak = calculateStreak()
-
-    if (streak === 0) {
+    if (loading || streak === 0) {
         return null
     }
 
