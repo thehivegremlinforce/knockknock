@@ -95,17 +95,17 @@ export default function HomePage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
-      // Fetch last 60 days of kicks for better predictions
-      const sixtyDaysAgo = new Date()
-      sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60)
+      // Fetch last 90 days of kicks for better predictions (no artificial limit)
+      const ninetyDaysAgo = new Date()
+      ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
 
       const { data, error } = await supabase
         .from('kicks')
         .select('*')
         .eq('user_id', user.id)
-        .gte('occurred_at', sixtyDaysAgo.toISOString())
+        .gte('occurred_at', ninetyDaysAgo.toISOString())
         .order('occurred_at', { ascending: false })
-        .limit(500)
+        .limit(5000) // High limit for power users
 
       if (error) {
         console.error('Error fetching kicks:', error)
@@ -152,7 +152,7 @@ export default function HomePage() {
 
       // Update UI
       setKicks(prev => prev.filter(k => k.id !== kickId))
-      
+
       // Recalculate today's count
       const updatedKicks = kicks.filter(k => k.id !== kickId)
       setTodayCount(getTodayKicks(updatedKicks))
@@ -358,7 +358,7 @@ export default function HomePage() {
             </span>
           )}
         </h1>
-        
+
         {/* Sync status */}
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           {syncing ? (
@@ -382,8 +382,8 @@ export default function HomePage() {
 
       {/* Prediction card */}
       {prediction && (
-        <PredictionCard 
-          prediction={prediction} 
+        <PredictionCard
+          prediction={prediction}
           todayCount={todayCount}
           birthCountdownLabel={birthCountdownLabel}
         />
@@ -420,7 +420,7 @@ export default function HomePage() {
                   </button>
                 ))}
               </div>
-        </div>
+            </div>
           </CardContent>
         </Card>
 
@@ -430,10 +430,10 @@ export default function HomePage() {
       {/* Recent kicks with delete option */}
       {kicks.length > 0 && (
         <div className="space-y-4">
-        <div className="text-center text-sm text-muted-foreground">
-          Last kick: {new Date(kicks[0].occurred_at).toLocaleTimeString()}
+          <div className="text-center text-sm text-muted-foreground">
+            Last kick: {new Date(kicks[0].occurred_at).toLocaleTimeString()}
           </div>
-          
+
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Recent Kicks</CardTitle>
@@ -449,9 +449,9 @@ export default function HomePage() {
                     <div className="text-2xl">👶</div>
                     <div>
                       <div className="text-sm font-medium">
-                        {new Date(kick.occurred_at).toLocaleTimeString([], { 
-                          hour: '2-digit', 
-                          minute: '2-digit' 
+                        {new Date(kick.occurred_at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit'
                         })}
                       </div>
                       <div className="text-xs text-muted-foreground">
