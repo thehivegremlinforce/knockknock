@@ -469,6 +469,17 @@ export default function CalendarPage() {
           border-radius: 8px;
           transition: all 0.2s;
         }
+        .rdp-custom .has-kicks-day::after {
+          content: '';
+          position: absolute;
+          bottom: 2px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 6px;
+          height: 6px;
+          background-color: hsl(var(--primary));
+          border-radius: 50%;
+        }
         .rdp-custom .has-kicks-day:hover {
           transform: scale(1.05);
         }
