@@ -11,6 +11,9 @@ import { format, parseISO, startOfMonth, endOfMonth, getDayKey } from '@/lib/dat
 import { buildRhythmBins, getSuggestedCheckinWindow } from '@/lib/analytics'
 import { Loader2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { VisualTimeline } from '@/components/calendar/VisualTimeline'
+import { ActivityPieChart } from '@/components/calendar/ActivityPieChart'
+import { PeakTimeBadge } from '@/components/calendar/PeakTimeBadge'
 
 type MonthKick = Pick<Kick, 'id' | 'occurred_at' | 'is_manual'>
 type StatKick = Pick<Kick, 'occurred_at'>
@@ -304,7 +307,7 @@ export default function CalendarPage() {
               className="mx-auto"
             />
           </div>
-          
+
           {/* Legend */}
           <div className="flex items-center justify-center gap-4 mt-4 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
@@ -346,35 +349,25 @@ export default function CalendarPage() {
                 No kicks recorded on this day
               </p>
             ) : (
-              <div className="space-y-4">
-                {/* Sessions */}
-                {sessions.length > 0 && (
-                  <div>
-                    <h4 className="font-medium mb-2">Sessions ({sessions.length})</h4>
-                    <div className="space-y-2">
-                      {sessions.map((session, index) => (
-                        <div key={index} className="p-3 rounded-lg border bg-card">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <div className="font-medium">
-                                {format(session.startTime, 'h:mm a')} - {format(session.endTime, 'h:mm a')}
-                              </div>
-                              <div className="text-sm text-muted-foreground">
-                                {session.kickCount} kicks • {session.duration} minutes
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+              <div className="space-y-6">
+                {/* Peak Time Badge */}
+                <PeakTimeBadge kicks={selectedDayKicks} />
 
-                {/* Timeline */}
-                <div>
-                  <h4 className="font-medium mb-2">Timeline</h4>
-                  <div className="space-y-1">
-                    {selectedDayKicks.map((kick, index) => (
+                {/* Visual Timeline */}
+                {sessions.length > 0 && <VisualTimeline sessions={sessions} />}
+
+                {/* Activity Distribution */}
+                <ActivityPieChart kicks={selectedDayKicks} />
+
+                {/* Individual Kicks Timeline (collapsible) */}
+                <details className="group">
+                  <summary className="cursor-pointer font-medium text-sm flex items-center gap-2 hover:text-primary transition-colors">
+                    <span>All Kicks ({selectedDayKicks.length})</span>
+                    <span className="text-xs text-muted-foreground group-open:hidden">Show</span>
+                    <span className="text-xs text-muted-foreground hidden group-open:inline">Hide</span>
+                  </summary>
+                  <div className="mt-3 space-y-1">
+                    {selectedDayKicks.map((kick) => (
                       <div
                         key={kick.id}
                         className="flex items-center gap-3 text-sm"
@@ -391,7 +384,7 @@ export default function CalendarPage() {
                       </div>
                     ))}
                   </div>
-                </div>
+                </details>
               </div>
             )}
           </CardContent>
