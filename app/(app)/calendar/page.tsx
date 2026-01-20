@@ -14,6 +14,9 @@ import { cn } from '@/lib/utils'
 import { VisualTimeline } from '@/components/calendar/VisualTimeline'
 import { ActivityPieChart } from '@/components/calendar/ActivityPieChart'
 import { PeakTimeBadge } from '@/components/calendar/PeakTimeBadge'
+import { StatsRing } from '@/components/calendar/StatsRing'
+import { ComparisonBadge } from '@/components/calendar/ComparisonBadge'
+import { MonthlySummary } from '@/components/calendar/MonthlySummary'
 
 type MonthKick = Pick<Kick, 'id' | 'occurred_at' | 'is_manual'>
 type StatKick = Pick<Kick, 'occurred_at'>
@@ -61,6 +64,7 @@ function groupIntoSessionsLite(kicks: MonthKick[], maxGapMinutes: number = 30): 
 export default function CalendarPage() {
   const [kicks, setKicks] = useState<MonthKick[]>([])
   const [allKicks, setAllKicks] = useState<StatKick[]>([]) // For stats calculation
+  const [prevMonthKicks, setPrevMonthKicks] = useState<StatKick[]>([]) // For comparison
   const [selectedDate, setSelectedDate] = useState<Date | undefined>()
   const [selectedMonth, setSelectedMonth] = useState(new Date())
   const [monthLoading, setMonthLoading] = useState(true)
@@ -135,9 +139,32 @@ export default function CalendarPage() {
     }
   }
 
+  async function loadPrevMonthKicks() {
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      const prevMonth = new Date(selectedMonth)
+      prevMonth.setMonth(prevMonth.getMonth() - 1)
+      const start = startOfMonth(prevMonth)
+      const end = endOfMonth(prevMonth)
+
+      const { data } = await supabase
+        .from('kicks')
+        .select('occurred_at')
+        .eq('user_id', user.id)
+        .gte('occurred_at', start.toISOString())
+        .lte('occurred_at', end.toISOString())
+
+      setPrevMonthKicks((data as StatKick[]) || [])
+    } catch (error) {
+      console.error('Error loading previous month:', error)
+    }
+  }
+
   function calculateStats() {
     if (allKicks.length === 0) {
-      return { avgPerDay: 0, avgPerWeek: 0, avgPerMonth: 0 }
+      return { avgPerDay: 0, avgPerWeek: 0, avgPerMonth: 0, thisMonth: 0, thisWeek: 0 }
     }
 
     // Group kicks by day
@@ -160,14 +187,23 @@ export default function CalendarPage() {
     const avgPerWeek = (totalKicks / daysDiff) * 7
     const avgPerMonth = (totalKicks / daysDiff) * 30
 
+    // This month and week
+    const thisMonthKicks = kicks.length
+    const sevenDaysAgo = new Date()
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
+    const thisWeekKicks = allKicks.filter(k => new Date(k.occurred_at) >= sevenDaysAgo).length
+
     return {
       avgPerDay: Math.round(avgPerDay * 10) / 10,
       avgPerWeek: Math.round(avgPerWeek * 10) / 10,
       avgPerMonth: Math.round(avgPerMonth * 10) / 10,
+      thisMonth: thisMonthKicks,
+      thisWeek: thisWeekKicks,
     }
   }
 
   const stats = calculateStats()
+  const prevMonthTotal = prevMonthKicks.length
 
   useEffect(() => {
     loadAllKicks()
@@ -176,6 +212,7 @@ export default function CalendarPage() {
 
   useEffect(() => {
     loadKicksForMonth(selectedMonth)
+    loadPrevMonthKicks()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth])
 
@@ -214,33 +251,37 @@ export default function CalendarPage() {
         </p>
       </div>
 
-      {/* Statistics */}
+      {/* Monthly Summary */}
+      {!statsLoading && kicks.length > 0 && (
+        <MonthlySummary kicks={kicks} month={selectedMonth} />
+      )}
+
+      {/* Circular Stats Rings */}
       {!statsLoading && allKicks.length > 0 && (
-        <div className="grid grid-cols-3 gap-4">
-          <Card>
-            <CardContent className="pt-6">
-              <div className="text-center">
-                <div className="text-3xl font-bold text-primary">{stats.avgPerDay}</div>
-                <div className="text-sm text-muted-foreground mt-1">Avg per day</div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-6">
-              <div className="text-center">
-                <div className="text-3xl font-bold text-primary">{stats.avgPerWeek}</div>
-                <div className="text-sm text-muted-foreground mt-1">Avg per week</div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-6">
-              <div className="text-center">
-                <div className="text-3xl font-bold text-primary">{stats.avgPerMonth}</div>
-                <div className="text-sm text-muted-foreground mt-1">Avg per month</div>
-              </div>
-            </CardContent>
-          </Card>
+        <div>
+          <div className="grid grid-cols-3 gap-6 mb-4">
+            <StatsRing
+              value={stats.avgPerDay}
+              maxValue={30}
+              label="Daily Average"
+              color="purple"
+            />
+            <StatsRing
+              value={stats.thisWeek}
+              maxValue={200}
+              label="This Week"
+              color="blue"
+            />
+            <StatsRing
+              value={stats.thisMonth}
+              maxValue={500}
+              label="This Month"
+              color="green"
+            />
+          </div>
+          <div className="flex justify-center">
+            <ComparisonBadge current={stats.thisMonth} previous={prevMonthTotal} />
+          </div>
         </div>
       )}
 
@@ -309,14 +350,30 @@ export default function CalendarPage() {
           </div>
 
           {/* Legend */}
-          <div className="flex items-center justify-center gap-4 mt-4 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-primary"></div>
-              <span>Has kicks</span>
+          <div className="flex items-center justify-center gap-3 mt-4 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <div className="w-4 h-4 rounded bg-muted"></div>
+              <span>0</span>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full border-2 border-primary"></div>
-              <span>Selected</span>
+            <div className="flex items-center gap-1.5">
+              <div className="w-4 h-4 rounded" style={{ backgroundColor: 'hsl(var(--primary) / 0.15)' }}></div>
+              <span>1-5</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-4 h-4 rounded" style={{ backgroundColor: 'hsl(var(--primary) / 0.3)' }}></div>
+              <span>6-10</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-4 h-4 rounded" style={{ backgroundColor: 'hsl(var(--primary) / 0.5)' }}></div>
+              <span>11-15</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-4 h-4 rounded" style={{ backgroundColor: 'hsl(var(--primary) / 0.7)' }}></div>
+              <span>16-20</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-4 h-4 rounded" style={{ backgroundColor: 'hsl(var(--primary) / 0.9)' }}></div>
+              <span>20+</span>
             </div>
           </div>
         </CardContent>
@@ -409,17 +466,11 @@ export default function CalendarPage() {
         .rdp-custom .has-kicks-day {
           position: relative;
           font-weight: 600;
+          border-radius: 8px;
+          transition: all 0.2s;
         }
-        .rdp-custom .has-kicks-day::after {
-          content: '';
-          position: absolute;
-          bottom: 2px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 6px;
-          height: 6px;
-          background-color: hsl(var(--primary));
-          border-radius: 50%;
+        .rdp-custom .has-kicks-day:hover {
+          transform: scale(1.05);
         }
         .rdp-custom .rdp-day_selected.has-kicks-day::after {
           background-color: hsl(var(--primary-foreground));
