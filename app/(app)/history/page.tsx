@@ -56,7 +56,7 @@ export default function HistoryPage() {
         .select('*')
         .eq('user_id', user.id)
         .order('occurred_at', { ascending: false })
-        .limit(50000) // High limit to ensure all kicks are fetched
+        .limit(1000000) // 1 million kick limit for lifetime statistics
 
       if (error) {
         console.error('Error fetching kicks:', error)
