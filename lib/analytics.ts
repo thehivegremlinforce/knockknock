@@ -701,3 +701,81 @@ export function getDailyKickStatsTZ(
   return stats.sort((a, b) => b.date.localeCompare(a.date))
 }
 
+/**
+ * Get total count of all kicks (lifetime)
+ */
+export function getTotalKicks(kicks: Kick[]): number {
+  return kicks.length
+}
+
+/**
+ * Find the most active 7-day rolling window
+ * Returns the consecutive 7-day period with the highest kick count
+ */
+export function getMostActiveWeekPeriod(kicks: Kick[]): {
+  startDate: Date
+  endDate: Date
+  count: number
+  label: string
+} | null {
+  if (kicks.length < 7) return null
+
+  // Sort kicks by date
+  const sortedKicks = [...kicks].sort((a, b) => 
+    new Date(a.occurred_at).getTime() - new Date(b.occurred_at).getTime()
+  )
+
+  // Get unique dates
+  const dateMap = new Map<string, Kick[]>()
+  sortedKicks.forEach(kick => {
+    const dateKey = format(startOfDay(parseISO(kick.occurred_at)), 'yyyy-MM-dd')
+    if (!dateMap.has(dateKey)) {
+      dateMap.set(dateKey, [])
+    }
+    dateMap.get(dateKey)!.push(kick)
+  })
+
+  const allDates = Array.from(dateMap.keys()).sort()
+  if (allDates.length < 7) return null
+
+  let maxCount = 0
+  let bestStartDate: Date | null = null
+  let bestEndDate: Date | null = null
+
+  // Check every possible 7-day window
+  for (let i = 0; i < allDates.length; i++) {
+    const windowStart = parseISO(allDates[i])
+    const windowEnd = new Date(windowStart)
+    windowEnd.setDate(windowEnd.getDate() + 6) // 7 days total (inclusive)
+
+    // Count kicks in this 7-day window
+    let count = 0
+    for (const kick of sortedKicks) {
+      const kickDate = parseISO(kick.occurred_at)
+      if (kickDate >= windowStart && kickDate <= windowEnd) {
+        count++
+      }
+    }
+
+    if (count > maxCount) {
+      maxCount = count
+      bestStartDate = windowStart
+      bestEndDate = windowEnd
+    }
+  }
+
+  if (!bestStartDate || !bestEndDate) return null
+
+  // Format label
+  const startFormatted = format(bestStartDate, 'MMM d')
+  const endFormatted = format(bestEndDate, 'MMM d, yyyy')
+  const label = `${startFormatted} - ${endFormatted}`
+
+  return {
+    startDate: bestStartDate,
+    endDate: bestEndDate,
+    count: maxCount,
+    label,
+  }
+}
+

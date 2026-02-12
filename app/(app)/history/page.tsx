@@ -9,6 +9,7 @@ import { WeeklyTrends } from '@/components/WeeklyTrends'
 import { PeriodComparison } from '@/components/PeriodComparison'
 import { ActivityHeatmap } from '@/components/ActivityHeatmap'
 import { StreakCounter } from '@/components/StreakCounter'
+import { LifetimeStatistics } from '@/components/LifetimeStatistics'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   getTodayKicks,
@@ -27,6 +28,7 @@ export default function HistoryPage() {
   const [sessions, setSessions] = useState<KickSession[]>([])
   const [expandedSession, setExpandedSession] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
+  const [timeZone, setTimeZone] = useState<string>('UTC')
   const supabase = createClient()
 
   async function loadData() {
@@ -34,17 +36,27 @@ export default function HistoryPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
-      // Fetch last 90 days (to support 30-day period comparison with buffer)
-      const ninetyDaysAgo = new Date()
-      ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+      // Fetch user profile to get timezone
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('timezone')
+        .eq('id', user.id)
+        .single()
 
+      if (profile?.timezone) {
+        setTimeZone(profile.timezone)
+      } else {
+        // Default to browser timezone if not set
+        setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
+      }
+
+      // Fetch ALL kicks for lifetime statistics (not just 90 days)
       const { data, error } = await supabase
         .from('kicks')
         .select('*')
         .eq('user_id', user.id)
-        .gte('occurred_at', ninetyDaysAgo.toISOString())
         .order('occurred_at', { ascending: false })
-        .limit(5000) // Explicit high limit to ensure all data is fetched
+        .limit(5000) // Safety limit
 
       if (error) {
         console.error('Error fetching kicks:', error)
@@ -94,6 +106,9 @@ export default function HistoryPage() {
 
       {/* Streak Counter */}
       {!loading && kicks.length > 0 && <StreakCounter />}
+
+      {/* Lifetime Statistics */}
+      {!loading && kicks.length > 0 && <LifetimeStatistics kicks={kicks} timeZone={timeZone} />}
 
       {/* Smart Insights */}
       {!loading && <SmartInsights kicks={kicks} />}
