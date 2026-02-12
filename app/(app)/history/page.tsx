@@ -56,13 +56,14 @@ export default function HistoryPage() {
         .select('*')
         .eq('user_id', user.id)
         .order('occurred_at', { ascending: false })
-        .limit(5000) // Safety limit
+        .limit(50000) // High limit to ensure all kicks are fetched
 
       if (error) {
         console.error('Error fetching kicks:', error)
         return
       }
 
+      console.log(`Loaded ${data?.length || 0} kicks for lifetime statistics`)
       setKicks(data || [])
 
       // Group into sessions
