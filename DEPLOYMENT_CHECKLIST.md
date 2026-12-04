@@ -35,9 +35,10 @@ npm install
 - [ ] Redirect URL added: `http://localhost:3000`
 
 ### 5. Environment Variables
-- [ ] Copied `.env.local.example` to `.env.local`
+- [ ] Copied `.env.example` to `.env.local`
 - [ ] Added `NEXT_PUBLIC_SUPABASE_URL`
 - [ ] Added `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- [ ] Added `OPENAI_API_KEY` (needed for AI insights)
 
 ### 6. Local Testing
 ```bash

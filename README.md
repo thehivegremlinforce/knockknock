@@ -155,14 +155,15 @@ npm install
 ### Step 3: Environment Variables
 
 ```bash
-cp .env.local.example .env.local
+cp .env.example .env.local
 ```
 
-Edit `.env.local` and add your Supabase credentials:
+Edit `.env.local` and replace the placeholders with your own values:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key-here
+OPENAI_API_KEY=your-openai-api-key
 ```
 
 ### Step 4: Run Development Server
