@@ -6,7 +6,7 @@ Open source under the MIT licence. See [LICENSE](LICENSE).
 
 ## Why I've open sourced this
 
-Knock Knock was built by Brian and Nicole. It has brought Nicole and me immense joy and helped us bring a baby into the world. I've open sourced it in the hope that it helps others too.
+Knock Knock began as a little project between Nicole and me. Along the way, it brought us more joy than we could have imagined and played a part in helping us welcome our baby into the world. I'm sharing it openly in the hope that it brings a little of that joy to others, too.
 
 ## ✨ Features
 
