@@ -362,6 +362,10 @@ Supabase free projects pause after 7 days of inactivity.
 
 This is a personal project, but suggestions are welcome! Open an issue if you find bugs or have feature requests.
 
+## Why I've open sourced this
+
+Knock Knock was built by Brian and Nicole. It has brought Nicole and me immense joy and helped us bring a baby into the world. I've open sourced it in the hope that it helps others too.
+
 ## 📄 License
 
 MIT License - feel free to use this for personal or commercial projects.
