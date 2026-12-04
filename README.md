@@ -8,6 +8,8 @@ Open source under the MIT licence. See [LICENSE](LICENSE).
 
 Knock Knock began as a little project between Nicole and me. Along the way, it brought us more joy than we could have imagined and played a part in helping us welcome our baby into the world. I'm sharing it openly in the hope that it brings a little of that joy to others, too.
 
+Going forward, Knock Knock will be maintained with the help of Grok.
+
 ## ✨ Features
 
 - **One-Tap Recording** - Huge button on home page, tap instantly to log each kick
