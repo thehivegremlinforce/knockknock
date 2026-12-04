@@ -2,6 +2,12 @@
 
 A production-ready, mobile-optimized baby kick tracking app with one-tap recording, manual batch entry, and ML-powered kick predictions.
 
+Open source under the MIT licence. See [LICENSE](LICENSE).
+
+## Why I've open sourced this
+
+Knock Knock was built by Brian and Nicole. It has brought Nicole and me immense joy and helped us bring a baby into the world. I've open sourced it in the hope that it helps others too.
+
 ## ✨ Features
 
 - **One-Tap Recording** - Huge button on home page, tap instantly to log each kick
@@ -361,10 +367,6 @@ Supabase free projects pause after 7 days of inactivity.
 ## 🤝 Contributing
 
 This is a personal project, but suggestions are welcome! Open an issue if you find bugs or have feature requests.
-
-## Why I've open sourced this
-
-Knock Knock was built by Brian and Nicole. It has brought Nicole and me immense joy and helped us bring a baby into the world. I've open sourced it in the hope that it helps others too.
 
 ## 📄 License
 
